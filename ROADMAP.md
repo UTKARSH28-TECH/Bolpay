@@ -1,0 +1,113 @@
+# BolPay 2.0 — Roadmap
+
+Based on [PROJECT_AUDIT.md](PROJECT_AUDIT.md). Requirements are in [SPEC.md](SPEC.md).
+Each phase starts only after approval, and ends with passing tests, updated docs and the report format in the spec.
+
+## Status
+
+| Phase | Name | Status |
+|---|---|---|
+| 0 | Audit and roadmap | Done |
+| 1 | Premium UI foundation | Waiting for approval |
+| 2–11 | See below | Not started |
+
+## Decisions to make early
+
+These shape data that is expensive to change later.
+
+| Decision | Recommendation | Needed by |
+|---|---|---|
+| TypeScript | New frontend code in TypeScript; keep the working NLP JavaScript as it is (`allowJs`) | Phase 1 |
+| Money | Integer paise everywhere | Phase 2 |
+| Quantities | Integers in base units (piece, gram, millilitre) | Phase 2 |
+| Database mode | Single-node replica set locally, Atlas when deployed | Phase 2 |
+| Financial records | Never hard-delete; status plus reversal records, and an audit log | Phase 2 |
+| Stock | Every change is a stock-movement record; current stock is derived from or reconciled with it | Phase 3 |
+| Duplicate sales | Client-generated idempotency key with a unique index | Phase 4 |
+| Multi-shop | Put `shopId` on every record from the start, even with one shop | Phase 2 |
+
+## Phases
+
+### Phase 1 — Premium UI foundation
+- First: `git init`, check `.gitignore` covers `.env`, commit the current project as the baseline.
+- Design tokens (colour, type, spacing), reusable components: button, card, input, table, dialog, toast, skeleton, empty and error states.
+- App shell with sidebar, routing, mobile navigation, route-level code splitting.
+- Move the existing voice and analytics screens into the shell with the same behaviour.
+- Unbuilt modules show honest "not built yet" states. No invented figures.
+- README with setup instructions.
+
+**Done when:** existing tests and the build pass, the sale flow works as before, and screens are usable at phone and desktop widths by keyboard.
+
+### Phase 2 — Authentication, shop profile, database foundation
+- Replica set, environment config, bind the server to localhost by default.
+- Users, shops, roles (owner, staff); password hashing; JWT; protected routes; rate limiting on login.
+- Shop profile and UPI ID settings.
+- Money, quantity, audit-log and idempotency conventions.
+- Migration for existing transactions (paise, `shopId`, status), with a backup first.
+
+**Depends on:** Phase 1.
+
+### Phase 3 — Product catalogue and inventory
+- Products, categories, aliases (including Devanagari), barcode, selling and purchase price, unit, threshold.
+- Stock entry, adjustment, movement history, low stock, valuation, soft delete and restore.
+- Seed the 11 current products as clearly marked demo data.
+- Server prices sales from the database (fixes H3).
+
+**Depends on:** Phase 2.
+
+### Phase 4 — Voice POS and NLP
+- Load the catalogue from the database into the existing parser; move Devanagari terms into product aliases.
+- Numbers above 10, dozen, fractions and weights, Devanagari-script English numbers, simple corrections.
+- Editable cart: remove, change quantity, manual search (fixes H2).
+- Animated mic, waveform, listening and processing states.
+- Saving a sale reduces stock in one transaction, with an idempotency key (fixes H5).
+- Collect real shop phrases and measure accuracy before changing thresholds.
+
+**Depends on:** Phase 3.
+
+### Phase 5 — Barcode scanner
+- EAN/UPC and Code 128, manual entry, duplicate-scan guard, torch and camera switch where supported.
+- Unknown-product registration, inventory and audit scanning.
+
+**Depends on:** Phases 3 and 4 (shared cart). **Note:** phone cameras need HTTPS; `localhost` is the only plain-HTTP exception.
+
+### Phase 6 — Billing, checkout and BolPay Pay
+- Discounts, configurable tax, cash, UPI, split payments, receipts.
+- Amount-specific UPI QR and a separate customer-facing screen.
+- Payment states that keep "QR shown", "marked received by shopkeeper" and "verified by gateway" distinct.
+
+**Depends on:** Phase 4. **Note:** a plain UPI QR cannot confirm payment. Real verification needs a payment gateway account and a public webhook URL; without one, build the interface and label payments as manually confirmed. Credit (khata) as a payment method is added in Phase 8.
+
+### Phase 7 — BolPay Recall
+- Undo, correct and reverse eligible sales and stock adjustments; restore products; activity history; confirmations.
+- Analytics excludes reversed sales.
+
+**Depends on:** Phases 3 and 6.
+
+### Phase 8 — Customers, Khata, suppliers, expenses
+- Customer ledger, credit sales, repayments, statements, dues.
+- Suppliers, purchases that add stock, supplier dues, expense categories.
+- Ledger entries are reversible in the same way as sales.
+
+**Depends on:** Phases 6 and 7.
+
+### Phase 9 — Analytics and Restock Intelligence
+- Trends, top and slow movers, categories, payment methods, expenses, estimated profit (using cost recorded at sale time), valuation.
+- Sales velocity, days to stockout, safety stock, explained reorder suggestions; say when data is too thin.
+
+**Depends on:** Phases 3, 6 and 8.
+
+### Phase 10 — Ask BolPay AI
+- Backend-only LLM calls that can use a fixed set of read-only, shop-scoped query tools.
+- Figures come from the tools, not the model.
+
+**Depends on:** Phase 9. **Note:** needs an API key and has a running cost.
+
+### Phase 11 — Reports, offline, security, deployment
+- CSV and PDF exports, printable receipts, PWA and offline sale queue, security review, performance, backups, deployment.
+
+**Depends on:** all earlier phases. **Note:** the browser's speech recognition needs the internet, so offline mode falls back to typing and scanning.
+
+## If time before the presentation is short
+
+Phases 1–4 and 6 make a complete demonstrable loop: log in → add products → sell by voice → collect payment → stock updates → see the dashboard. Add 9 and 10 next for impact. Keep tests and honest payment status in whatever subset is chosen.

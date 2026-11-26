@@ -1,0 +1,21 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+*.log
+
+# Editor, tool and OS files
+.claude/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Keys and certificates
+*.pem
+*.key
+
+# College submission material (contains personal details)
+presentation/
+report/
