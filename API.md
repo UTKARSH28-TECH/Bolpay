@@ -2,7 +2,7 @@
 
 All paths are under `/api`. JSON in and out. Responses include `success`; failures include `error`, sometimes `code` and, for form errors, `fields`.
 
-**Writes** (`POST`, `PUT`) must send `Content-Type: application/json`, even with an empty body `{}`.
+**Writes** (`POST`, `PUT`, `DELETE`) must send `Content-Type: application/json`, even with an empty body `{}`.
 **Sign-in** is the session cookie.
 
 | Method and path | Needs | Purpose |
@@ -18,6 +18,13 @@ All paths are under `/api`. JSON in and out. Responses include `success`; failur
 | `GET /transactions?limit=1..50` | session, shop | Latest sales of my shop |
 | `POST /transactions` | session, shop | Save a confirmed sale |
 | `GET /analytics/today` | session, shop | Today's figures for my shop |
+| `GET /products`, `GET /products/:id` | session, shop | List, search, details |
+| `POST /products`, `PUT /products/:id` | owner | Create, edit |
+| `DELETE /products/:id`, `POST /products/:id/restore` | owner | Soft delete, restore |
+| `GET /inventory` | session, shop | Overview |
+| `GET /inventory/low-stock` | session, shop | Active products out of or low on stock |
+| `GET /inventory/history` | session, shop | Stock movements |
+| `POST /inventory/adjustments` | owner | Change stock |
 
 No endpoint takes a shop or user id.
 
@@ -51,15 +58,43 @@ Only `name` (2–80) and `category` are required. Categories: `kirana`, `snacks_
 
 Request and response shapes are unchanged from Phase 1. Changes: a session is required, results cover only your shop, the time zone comes from the shop, and saved records carry `shopId`.
 
+## Products
+
+`GET /products` query (all optional): `q` (name, SKU, barcode, alias), `barcode` (exact), `category`, `stock` (`all`, `in`, `low`, `out`), `status` (`all`, `active`, `inactive`), `deleted=true`, `page`, `limit` (1–200, default 50). With `stock=low` or `out` the status defaults to `active`. Returns `{ products, total, page, limit }`, sorted by name.
+
+`POST /products` → 201. `PUT /products/:id` replaces the editable details; omitted optional fields are cleared and `stock` is refused.
+
+```json
+{ "name": "Sugar", "unit": "kg", "sellingPrice": 46, "costPrice": 41,
+  "stock": 3.5, "minStock": 5, "sku": "SUG-1", "barcode": "890000000001",
+  "category": "Grocery", "description": "", "aliases": ["cheeni"], "status": "active" }
+```
+
+Both return `{ product, aliasWarnings: [{ alias, usedBy }] }`. A product also has `id`, `unitLabel`, `stockStatus` (`in`, `low`, `out`), `isDeleted`, `deletedAt` and timestamps. `costPrice` is sent to owners only. Rules: [PRODUCT_MODEL.md](PRODUCT_MODEL.md).
+
+## Inventory
+
+`GET /inventory` returns `overview`: `totalProducts`, `inactiveProducts`, `deletedProducts`, `lowStock`, `outOfStock`, `stockByUnit`, `categories`, and for owners `stockValue`, `productsWithoutCost`.
+
+`GET /inventory/history` query: `productId`, `page`, `limit` (1–100, default 20). Newest first.
+
+`POST /inventory/adjustments` → 201, or 200 with `repeated: true` for a repeated `requestId`:
+
+```json
+{ "productId": "…", "type": "stock_out", "quantity": 2, "reason": "Damaged", "requestId": "8-64 characters" }
+```
+
+`correction` and `count` send `newStock` instead of `quantity`. Removing more than is in stock is 409. Rules: [INVENTORY_ARCHITECTURE.md](INVENTORY_ARCHITECTURE.md).
+
 ## Status codes
 
 | Code | Meaning |
 |---|---|
 | 400 | Invalid input |
 | 401 `UNAUTHENTICATED` | No valid session (also: wrong email or password at sign-in) |
-| 403 `SHOP_REQUIRED` / `BAD_ORIGIN` | Onboarding unfinished / request from a disallowed site. Also: staff changing the shop |
-| 404 | Unknown path, or `SHOP_REQUIRED` on `GET /shop/me` |
-| 409 | Email already used, or shop already set up |
+| 403 `SHOP_REQUIRED` / `BAD_ORIGIN` | Onboarding unfinished / request from a disallowed site. Also: staff changing the shop, products or stock |
+| 404 | Unknown path, `SHOP_REQUIRED` on `GET /shop/me`, or a product that is not in your shop |
+| 409 | Email already used, shop already set up, `DUPLICATE_SKU`, `DUPLICATE_BARCODE`, or not enough stock |
 | 413 / 415 | Body too large / not JSON |
 | 429 `RATE_LIMITED` | Too many attempts |
 | 503 | Database unavailable |

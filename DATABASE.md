@@ -1,6 +1,6 @@
 # BolPay — Database
 
-MongoDB through Mongoose. A standalone server is enough for Phase 2.
+MongoDB through Mongoose. A standalone server is enough so far.
 
 ## Collections
 
@@ -19,6 +19,14 @@ As before (`transcript`, `items[]`, `total`, `confirmedAt`, timestamps) plus **`
 `shopId` is not marked required in the schema, so older records stay valid. Every write from the API sets it.
 
 Starting the Phase 2 server creates the new collections and indexes. It does not change existing documents.
+
+### products
+Fields and rules: [PRODUCT_MODEL.md](PRODUCT_MODEL.md). Indexes: `{ shopId, isDeleted, name }`; unique `{ shopId, sku }` and `{ shopId, barcode }` for products that are not deleted and have the code.
+
+### stockmovements
+Append-only stock history: `shopId` → shops, `productId` → products, `productName`, `unit`, `unitLabel`, `type`, `deltaMilli`, `beforeMilli`, `afterMilli`, `reason`, `userId` → users, `userName`, `requestId`, `seq`, `createdAt`. Indexed by shop and time, by product and time, and unique on `{ productId, seq }`.
+
+Phase 3 adds only these two collections. No existing document is changed and no migration is needed. Existing sales refer to the built-in product list, not to these products.
 
 ## Migrating sales saved before accounts
 
@@ -58,4 +66,4 @@ Rehearsed on a copy of the 13 records: preview changed nothing, apply assigned 1
 For a full backup as well, use `mongodump` if MongoDB Database Tools are installed.
 
 ## Not done yet
-Money is still stored as floating-point rupees and there is no `status` field for reversals. Both were deferred to avoid rewriting financial records in this phase; see [ROADMAP.md](ROADMAP.md).
+Products use whole paise, but **sales** still store floating-point rupees, and there is no `status` field for reversals. Both were deferred to avoid rewriting financial records; see [ROADMAP.md](ROADMAP.md).

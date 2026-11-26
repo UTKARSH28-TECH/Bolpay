@@ -1,6 +1,6 @@
 # BolPay — Security
 
-State after Phase 2. This is a college project that has not had an independent security review. Do not expose it to the public internet as it stands.
+State after Phase 3. This is a college project that has not had an independent security review. Do not expose it to the public internet as it stands.
 
 ## In place
 
@@ -12,7 +12,8 @@ Most of these have automated tests in `server/test`; the network binding and Git
 | Sessions | Random token, hashed at rest; `HttpOnly`, `SameSite=Lax`, `Secure` in production; server-side revocation and expiry |
 | Access | All shop, transaction and analytics endpoints require a valid session on the server |
 | Shop isolation | Every transaction read and write is forced to the signed-in user's shop; request bodies and query strings cannot override it |
-| Roles | Only an owner can change the shop profile |
+| Roles | Only an owner can change the shop profile, products and stock; purchase costs are sent to owners only |
+| Inventory | Every product and stock query is limited to the shop; stock history has no edit or delete API |
 | CSRF | `SameSite=Lax`; unlisted `Origin` and cross-site `Sec-Fetch-Site` rejected; state-changing requests must be `application/json` |
 | CORS | Headers sent only to listed web app origins |
 | Brute force | 10 failed sign-ins per address and email, 50 per address, 10 registrations per address, each per 15 minutes |
@@ -40,7 +41,8 @@ Most of these have automated tests in `server/test`; the network binding and Git
 - The CSRF check allows requests with no `Origin` header. Browsers always send it on cross-site writes; other tools have no one else's cookie to abuse.
 
 **Data**
-- The server still trusts the product and price sent by the app (audit item H3; planned for Phase 3). A signed-in user can record any price in their own shop.
+- The server still trusts the product and price sent by the app for **sales** (audit item H3; planned for Phase 4). A signed-in user can record any price in their own shop.
+- Product writes and stock adjustments are not rate limited.
 - No duplicate-sale protection against a retried request (H5; Phase 4).
 - Local MongoDB has no authentication: anyone using this computer can read the database.
 - Transactions saved before accounts existed have no shop and are invisible until assigned ([DATABASE.md](DATABASE.md)).

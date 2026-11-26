@@ -31,9 +31,10 @@ New code is TypeScript (`strict`). The NLP pipeline, speech hook, API helpers an
 | `/pos` | Voice POS | Works |
 | `/analytics` | Today's analytics | Works (today only) |
 | `/settings` | Shop profile and account | Works |
+| `/inventory`, `/inventory/new`, `/inventory/:id`, `/inventory/:id/edit` | Products and stock | Works (add and edit: owner) |
 | `/login`, `/register` | Sign in, create account | Signed-out only |
 | `/onboarding` | Shop setup | Signed in, no shop yet |
-| `/scan`, `/transactions`, `/inventory`, `/customers`, `/suppliers`, `/expenses`, `/ask`, `/restock`, `/recall` | Information page | Not built |
+| `/scan`, `/transactions`, `/customers`, `/suppliers`, `/expenses`, `/ask`, `/restock`, `/recall` | Information page | Not built |
 | anything else | Not found | |
 
 All pages except sign in and create account require a session; the application pages also require a shop (see [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md)).
@@ -63,6 +64,8 @@ Dashboard, Voice POS and Analytics are loaded lazily.
 | Today's totals, hourly sales, top products | `GET /api/analytics/today` (existing) |
 | Recent transactions | `GET /api/transactions?limit=n` (new) |
 | Save a sale | `POST /api/transactions` (existing, unchanged) |
+
+Inventory screens use the product and inventory APIs ([API.md](API.md)). From 1024 px they show a product table, below that a card list.
 
 There is no mock data. When a request fails, figures show "—" or the last loaded values with an error message.
 

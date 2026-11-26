@@ -1,8 +1,10 @@
 import "dotenv/config";
 import { connectDatabase, isDatabaseConnected } from "./config/database.js";
 import { loadConfig } from "./config/security.js";
+import { Product } from "./models/Product.js";
 import { Session } from "./models/Session.js";
 import { Shop } from "./models/Shop.js";
+import { StockMovement } from "./models/StockMovement.js";
 import { Transaction } from "./models/Transaction.js";
 import { User } from "./models/User.js";
 import { createApp } from "./app.js";
@@ -22,8 +24,8 @@ let config;
 try {
   config = loadConfig(process.env);
   await connectDatabase(process.env.MONGODB_URI);
-  // The unique email index must exist before the first registration is accepted.
-  await Promise.all([User.init(), Shop.init(), Session.init(), Transaction.init()]);
+  // Unique indexes (email, SKU, barcode) must exist before the first request is accepted.
+  await Promise.all([User, Shop, Session, Transaction, Product, StockMovement].map((model) => model.init()));
   console.log("MongoDB connected.");
 } catch (err) {
   console.error("Startup failed:", err.message);
@@ -34,7 +36,7 @@ const app = createApp({
   Transaction,
   isDbConnected: isDatabaseConnected,
   timeZone: TIME_ZONE,
-  models: { User, Shop, Session },
+  models: { User, Shop, Session, Product, StockMovement },
   config
 });
 app.listen(PORT, config.host, () => {

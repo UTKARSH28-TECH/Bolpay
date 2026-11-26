@@ -17,6 +17,9 @@ const DashboardPage = lazy(() => import("./pages/DashboardPage.tsx"));
 const VoicePosPage = lazy(() => import("./pages/VoicePosPage.tsx"));
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage.tsx"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage.tsx"));
+const InventoryPage = lazy(() => import("./pages/InventoryPage.tsx"));
+const ProductFormPage = lazy(() => import("./pages/ProductFormPage.tsx"));
+const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage.tsx"));
 
 /** Needs a router around it (see main.tsx). */
 export default function App() {
@@ -41,6 +44,10 @@ export default function App() {
                   <Route path="pos" element={<VoicePosPage />} />
                   <Route path="analytics" element={<AnalyticsPage />} />
                   <Route path="settings" element={<SettingsPage />} />
+                  <Route path="inventory" element={<InventoryPage />} />
+                  <Route path="inventory/new" element={<ProductFormPage />} />
+                  <Route path="inventory/:productId" element={<ProductDetailPage />} />
+                  <Route path="inventory/:productId/edit" element={<ProductFormPage />} />
                   {NAV_ITEMS.filter((item) => item.planned).map((item) => (
                     <Route key={item.path} path={item.path} element={<ComingSoonPage item={item} />} />
                   ))}

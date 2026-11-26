@@ -16,7 +16,8 @@ export function AppShell() {
   useEffect(() => {
     setMenuOpen(false);
     window.scrollTo(0, 0);
-    const label = NAV_ITEMS.find((item) => item.path === pathname)?.label ?? "Page not found";
+    // Sub-pages such as /inventory/new take the title of their section.
+    const label = NAV_ITEMS.find((item) => item.path === pathname || (item.path !== "/" && pathname.startsWith(item.path + "/")))?.label ?? "Page not found";
     document.title = `${label} · BolPay`;
   }, [pathname]);
 

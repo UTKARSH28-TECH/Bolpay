@@ -142,7 +142,10 @@ const TEST_DB = `bolpay_test_${Date.now()}`;
 defineSuite("real MongoDB", {
   skip: REAL_URI ? false : "MONGODB_TEST_URI not set (no real MongoDB available)",
   makeModel: async (docs) => {
-    if (mongoose.connection.readyState !== 1) await connectDatabase(REAL_URI, { dbName: TEST_DB });
+    if (mongoose.connection.readyState !== 1) {
+      await connectDatabase(REAL_URI, { dbName: TEST_DB });
+      await Promise.all(Object.values(mongoose.models).map((m) => m.init())); // finish index builds before the database is dropped
+    }
     assert.ok(mongoose.connection.name.startsWith("bolpay_test_"), "refusing to touch a non-test database");
     await Transaction.deleteMany({});
     await Transaction.insertMany(docs);

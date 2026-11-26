@@ -93,6 +93,7 @@ const uri = process.env.MONGODB_TEST_URI;
 
 test("REAL MongoDB: latest sales come back first and the limit applies", { skip: uri ? false : "MONGODB_TEST_URI not set" }, async () => {
   await connectDatabase(uri, { dbName: `bolpay_test_recent_${Date.now()}` });
+  await Promise.all(Object.values(mongoose.models).map((m) => m.init())); // finish index builds before the database is dropped
   assert.ok(mongoose.connection.name.startsWith("bolpay_test_"), "refusing to touch a non-test database");
   const server = createApp({ Transaction, isDbConnected: isDatabaseConnected, authenticate: testAuth }).listen(0);
   try {

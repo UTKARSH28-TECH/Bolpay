@@ -19,7 +19,7 @@ export function cors({ allowedOrigins }) {
     res.vary("Origin");
     if (allowed) res.set({ "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true" });
     if (req.method !== "OPTIONS") return next();
-    if (allowed) res.set({ "Access-Control-Allow-Methods": "GET, POST, PUT", "Access-Control-Allow-Headers": "Content-Type" });
+    if (allowed) res.set({ "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE", "Access-Control-Allow-Headers": "Content-Type" });
     res.sendStatus(204);
   };
 }

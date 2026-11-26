@@ -44,13 +44,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: ReceiptText,
     planned: { phase: 7, summary: "Browse, search and correct past sales. The latest sales already show on the Dashboard.", features: ["Full sales history with filters", "Receipt view", "Traceable corrections"] }
   },
-  {
-    path: "/inventory",
-    label: "Inventory",
-    group: "Management",
-    icon: Boxes,
-    planned: { phase: 3, summary: "Your product catalogue and stock.", features: ["Products, categories and aliases", "Stock entry and adjustment", "Low-stock alerts and valuation"] }
-  },
+  { path: "/inventory", label: "Inventory", group: "Management", icon: Boxes },
   {
     path: "/customers",
     label: "Customers & Khata",

@@ -19,6 +19,7 @@ let server, base;
 before(async () => {
   if (!uri) return;
   await connectDatabase(uri, { dbName: TEST_DB });
+  await Promise.all(Object.values(mongoose.models).map((m) => m.init())); // finish index builds before the database is dropped
   assert.ok(mongoose.connection.name.startsWith("bolpay_test_"), "refusing to touch a non-test database");
   server = createApp({ Transaction, isDbConnected: isDatabaseConnected, authenticate: testAuth }).listen(0);
   base = `http://127.0.0.1:${server.address().port}`;

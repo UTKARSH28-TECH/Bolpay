@@ -9,8 +9,9 @@ Each phase starts only after approval, and ends with passing tests, updated docs
 |---|---|---|
 | 0 | Audit and roadmap | Done |
 | 1 | Premium UI foundation | Done |
-| 2 | Authentication, shop profile, database foundation | Done (26 Nov 2026), awaiting review |
-| 3–11 | See below | Not started |
+| 2 | Authentication, shop profile, database foundation | Done |
+| 3 | Product catalogue and inventory | Done (26 Nov 2026), awaiting review |
+| 4–11 | See below | Not started |
 
 ## Decisions to make early
 
@@ -53,10 +54,9 @@ Moved later:
 **Depends on:** Phase 1.
 
 ### Phase 3 — Product catalogue and inventory
-- Products, categories, aliases (including Devanagari), barcode, selling and purchase price, unit, threshold.
-- Stock entry, adjustment, movement history, low stock, valuation, soft delete and restore.
-- Seed the 11 current products as clearly marked demo data.
-- Server prices sales from the database (fixes H3).
+Delivered: products, categories, aliases, barcode, SKU, prices in paise, units, threshold, stock adjustments with history, low stock, valuation, soft delete and restore.
+
+Moved to Phase 4, because they change Voice POS: loading its price list from products and pricing sales on the server (H3). Demo products were not seeded.
 
 **Depends on:** Phase 2.
 
@@ -65,7 +65,10 @@ Moved later:
 - Numbers above 10, dozen, fractions and weights, Devanagari-script English numbers, simple corrections.
 - Editable cart: remove, change quantity, manual search (fixes H2).
 - Animated mic, waveform, listening and processing states.
-- Saving a sale reduces stock in one transaction, with an idempotency key (fixes H5).
+- Guard the parser against an empty product list (it currently throws).
+- Price sales on the server from the shop's products (fixes H3).
+- Saving a sale gets an idempotency key (fixes H5).
+- Automatic stock reduction: decide here or in Phase 6, after setting up a replica set.
 - Collect real shop phrases and measure accuracy before changing thresholds.
 
 **Depends on:** Phase 3.

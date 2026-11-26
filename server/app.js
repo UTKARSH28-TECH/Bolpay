@@ -4,12 +4,14 @@ import { createAuthenticate, requireShop } from "./middleware/authenticate.js";
 import { cors, csrfGuard, securityHeaders } from "./middleware/browserSecurity.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createShopRouter } from "./routes/shop.js";
+import { createInventoryRouter } from "./routes/inventory.js";
+import { createProductsRouter } from "./routes/products.js";
 import { createTransactionsRouter } from "./routes/transactions.js";
 import { createAnalyticsRouter } from "./routes/analytics.js";
 import { DEFAULT_TIME_ZONE } from "./services/businessDay.js";
 
 /**
- * `models` is { User, Shop, Session }. Tests of the transaction routes may pass `authenticate` instead.
+ * `models` is { User, Shop, Session } plus { Product, StockMovement } for the inventory APIs. Tests of the transaction routes may pass `authenticate` instead.
  * One of the two is mandatory: there is no way to build the app with unprotected data routes.
  */
 export function createApp({ Transaction, isDbConnected, timeZone = DEFAULT_TIME_ZONE, models, authenticate, config = loadConfig({}) }) {
@@ -31,6 +33,10 @@ export function createApp({ Transaction, isDbConnected, timeZone = DEFAULT_TIME_
   if (models) {
     app.use("/api/auth", createAuthRouter({ ...models, isDbConnected, config, authenticate: requireUser }));
     app.use("/api/shop", createShopRouter({ ...models, authenticate: requireUser }));
+  }
+  if (models?.Product && models.StockMovement) {
+    app.use("/api/products", requireUser, requireShop, createProductsRouter(models));
+    app.use("/api/inventory", requireUser, requireShop, createInventoryRouter(models));
   }
   app.use("/api/transactions", requireUser, requireShop, createTransactionsRouter({ Transaction, isDbConnected, timeZone }));
   app.use("/api/analytics", requireUser, requireShop, createAnalyticsRouter({ Transaction, isDbConnected, timeZone }));
