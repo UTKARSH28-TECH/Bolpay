@@ -22,7 +22,7 @@ In a second terminal:
 cd client; npm install; npm run dev
 ```
 
-Open http://localhost:5173, choose **Create an account** and set up your shop. On Windows, `start-bolpay.bat` starts both.
+Open http://localhost:5173, choose **Create an account** and set up your shop. On Windows, `START_BOLPAY.bat` starts both and `STOP_BOLPAY.bat` closes them.
 
 Run `npm install` again after pulling changes. Sign-in needs no extra configuration locally; see [SECURITY.md](SECURITY.md) for the environment variables. Use `localhost:5173` or `127.0.0.1:5173`: writes from other addresses are refused.
 

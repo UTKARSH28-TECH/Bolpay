@@ -7,7 +7,7 @@ Start/stop and release, permission and camera errors, duplicate suppression, loo
 
 ## Set up
 
-**Computer with a webcam:** run `start-bolpay.bat`, open http://localhost:5173 in Chrome.
+**Computer with a webcam:** run `START_BOLPAY.bat`, open http://localhost:5173 in Chrome.
 
 **Android phone (Chrome), no HTTPS needed:**
 1. On the phone, turn on Developer options and USB debugging, then connect it by USB.
