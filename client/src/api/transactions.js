@@ -1,52 +1,18 @@
-// Talks to the Express API. The NLP result is only SENT here after the user has confirmed it.
+// Saves a sale. The server prices it; the request only names products and quantities.
 import { apiFetch } from "./apiFetch.js";
 
-/** True only when every item is identified (accepted by the parser, or confirmed/picked by the user). */
-export function canSaveSale(items, total, pending) {
-  return (
-    items.length > 0 &&
-    !pending &&
-    Number.isFinite(total) &&
-    total > 0 &&
-    items.every(
-      (it) =>
-        it.productId &&
-        Number.isInteger(it.quantity) &&
-        it.quantity > 0 &&
-        it.unitPrice != null &&
-        (it.userResolved || it.decision === "accept")
-    )
-  );
+export class SaleError extends Error {
+  constructor(message, { status = 0, code, data } = {}) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.data = data;
+  }
 }
 
-// Cosine similarity can come out as 1.0000000000000002; store clean 0..1 numbers.
-const cleanScore = (n) => (n == null ? null : Math.min(1, Math.max(0, Math.round(n * 1e6) / 1e6)));
+const NO_CONNECTION = "Could not connect to the server. Press save again: this bill will not be recorded twice.";
 
-/** Shapes the confirmed sale for POST /api/transactions. */
-export function buildTransactionPayload(transcript, items, total) {
-  return {
-    transcript,
-    total,
-    items: items.map((it) => {
-      // Scores describe the parser's best candidate; drop them if the user picked a different product.
-      const sameAsParserCandidate = it.bestCandidate?.productId === it.productId;
-      return {
-        productId: it.productId,
-        productName: it.productName,
-        quantity: it.quantity,
-        unitPrice: it.unitPrice,
-        subtotal: it.subtotal,
-        matchedAlias: sameAsParserCandidate ? it.matchedAlias : null,
-        levenshteinScore: sameAsParserCandidate ? cleanScore(it.levenshteinScore) : null,
-        tfidfScore: sameAsParserCandidate ? cleanScore(it.tfidfScore) : null,
-        combinedScore: sameAsParserCandidate ? cleanScore(it.combinedScore) : null,
-        decision: it.userResolved ? "confirmed" : it.decision
-      };
-    })
-  };
-}
-
-/** Resolves with the saved transaction, or throws an Error with a user-friendly message. */
+/** Resolves with { transaction, repeated }, or throws a SaleError with a user-friendly message. */
 export async function saveTransaction(payload) {
   let res;
   try {
@@ -56,7 +22,7 @@ export async function saveTransaction(payload) {
       body: JSON.stringify(payload)
     });
   } catch {
-    throw new Error("Could not connect to the server.");
+    throw new SaleError(NO_CONNECTION);
   }
 
   let data = null;
@@ -66,10 +32,14 @@ export async function saveTransaction(payload) {
     /* empty or non-JSON body, e.g. the dev proxy could not reach the backend */
   }
 
-  if (res.ok && data?.success) return data.transaction;
-  if (!data) throw new Error("Could not connect to the server.");
-  if (res.status === 401) throw new Error("Your sign-in has ended, so this sale was not saved. Sign in and record it again.");
-  if (res.status === 503) throw new Error("The database is unavailable right now. Please try again shortly.");
-  if (res.status === 400) throw new Error("The server rejected this sale as invalid. Please review the items.");
-  throw new Error("Could not save the sale. Please try again.");
+  if (res.ok && data?.success) return { transaction: data.transaction, repeated: Boolean(data.repeated) };
+  if (!data) throw new SaleError(NO_CONNECTION, { status: res.status });
+
+  const fail = (message) => new SaleError(message, { status: res.status, code: data.code, data });
+  if (res.status === 401) throw fail("Your sign-in has ended, so this sale was not saved. Sign in and record it again.");
+  if (res.status === 503) throw fail("The database is unavailable right now. Please try again shortly.");
+  // These carry a message written for the shopkeeper.
+  if (data.code === "PRICE_CHANGED" || data.code === "INVALID_ITEMS" || data.code === "IDEMPOTENCY_KEY_REUSED") throw fail(data.error);
+  if (res.status === 400) throw fail("The server rejected this sale as invalid. Please review the items.");
+  throw fail("Could not save the sale. Please try again.");
 }

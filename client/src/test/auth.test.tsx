@@ -15,6 +15,8 @@ let server: { user: any; shop: any; down: boolean; expired: boolean; logoutFails
 const asha = { id: "u1", name: "Asha", email: "asha@example.test", role: "owner" };
 const shop = { id: "s1", name: "Sharma Store", category: "kirana", phone: "", email: "", address: emptyAddress, language: "en", currency: "INR", timezone: "Asia/Kolkata" };
 
+const samosa = { id: "650000000000000000000001", name: "Samosa", aliases: [], sku: "", barcode: "", unit: "piece", customUnit: "", unitLabel: "piece", sellingPrice: 15, stock: 50 };
+
 beforeAll(async () => {
   await Promise.all([import("../pages/DashboardPage.tsx"), import("../pages/VoicePosPage.tsx"), import("../pages/SettingsPage.tsx")]);
 });
@@ -53,6 +55,7 @@ beforeEach(() => {
       return reply(201, { success: true, shop: server.shop });
     }
     if (url.startsWith("/api/analytics")) return reply(200, today);
+    if (url === "/api/products/catalogue") return reply(200, { success: true, products: [samosa] });
     if (method === "POST") return reply(201, { success: true, transaction: { _id: "tx" } });
     return reply(200, { success: true, timeZone: "Asia/Kolkata", transactions: [] });
   });
@@ -185,8 +188,9 @@ describe("sign out and session expiry", () => {
     signedInAs();
     open("/pos");
     await heading("Voice POS");
+    await screen.findByLabelText("Type instead");
     fill("Type instead", "teen samosa");
-    await click("Use text");
+    await click("Add");
     expect(screen.getByRole("button", { name: "Confirm & Save Sale" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Shop profile" }));
@@ -197,7 +201,7 @@ describe("sign out and session expiry", () => {
     await signIn();
     expect(await heading("Dashboard")).toBeTruthy(); // not the page the last person was on
     fireEvent.click(screen.getAllByRole("link", { name: "Voice POS" })[0]);
-    expect(await screen.findByText("No sale yet")).toBeTruthy();
+    expect(await screen.findByText("No items yet")).toBeTruthy();
   });
 
   test("if sign-out fails on the server, the app does not pretend to be signed out", async () => {
@@ -215,8 +219,9 @@ describe("sign out and session expiry", () => {
     signedInAs();
     open("/pos");
     await heading("Voice POS");
+    await screen.findByLabelText("Type instead");
     fill("Type instead", "teen samosa");
-    await click("Use text");
+    await click("Add");
     server.expired = true;
     await click("Confirm & Save Sale");
     expect(await heading("Sign in")).toBeTruthy();

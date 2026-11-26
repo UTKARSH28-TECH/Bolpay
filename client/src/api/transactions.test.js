@@ -1,58 +1,52 @@
-// Tests the pure save-gating / payload logic (no network).
-import { test } from "node:test";
+// How save responses are turned into results and messages (fetch is faked).
+import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { parseSaleTranscript, applyUserChoices } from "../nlp/parser.js";
-import { buildTransactionPayload, canSaveSale } from "./transactions.js";
+import { saveTransaction, SaleError } from "./transactions.js";
 
-const resolve = (text, choices = {}) => {
-  const parsed = parseSaleTranscript(text);
-  return { parsed, ...applyUserChoices(parsed.items, choices) };
+const realFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+const answer = (status, body) => {
+  globalThis.fetch = async () => ({ ok: status < 400, status, json: async () => body });
+};
+const failure = async () => {
+  try {
+    await saveTransaction({});
+  } catch (e) {
+    assert.ok(e instanceof SaleError);
+    return e;
+  }
+  assert.fail("expected an error");
 };
 
-test('"do parle ji aur ek chai" can be saved immediately', () => {
-  const { items, total, pending } = resolve("do parle ji aur ek chai");
-  assert.equal(canSaveSale(items, total, pending), true);
-  const payload = buildTransactionPayload("do parle ji aur ek chai", items, total);
-  assert.equal(payload.total, 30);
-  assert.deepEqual(payload.items.map((i) => i.decision), ["accept", "accept"]);
+test("a new sale and a repeated one both succeed, and are told apart", async () => {
+  answer(201, { success: true, transaction: { _id: "a" } });
+  assert.deepEqual(await saveTransaction({}), { transaction: { _id: "a" }, repeated: false });
+  answer(200, { success: true, repeated: true, transaction: { _id: "a" } });
+  assert.equal((await saveTransaction({})).repeated, true);
 });
 
-test("review item cannot be saved until the user confirms it, then is sent as 'confirmed'", () => {
-  let r = resolve("ek samosse");
-  assert.equal(canSaveSale(r.items, r.total, r.pending), false);
-  r = resolve("ek samosse", { 0: "samosa" });
-  assert.equal(canSaveSale(r.items, r.total, r.pending), true);
-  const [item] = buildTransactionPayload("ek samosse", r.items, r.total).items;
-  assert.equal(item.decision, "confirmed");
-  assert.equal(item.matchedAlias, "samose"); // user confirmed the parser's own candidate: scores kept
-  assert.ok(item.combinedScore > 0.6 && item.combinedScore < 0.85);
+test("a lost connection says that saving again is safe", async () => {
+  globalThis.fetch = async () => {
+    throw new TypeError("network");
+  };
+  assert.match((await failure()).message, /not be recorded twice/);
 });
 
-test("unresolved item cannot be saved until a product is picked; picked product drops the parser's scores", () => {
-  let r = resolve("paanch rupay wali chocolate");
-  assert.equal(canSaveSale(r.items, r.total, r.pending), false);
-  r = resolve("paanch rupay wali chocolate", { 0: "chips" });
-  assert.equal(canSaveSale(r.items, r.total, r.pending), true);
-  const [item] = buildTransactionPayload("paanch rupay wali chocolate", r.items, r.total).items;
-  assert.equal(item.productName, "Chips");
-  assert.equal(item.decision, "confirmed");
-  assert.equal(item.matchedAlias, null);
-  assert.equal(item.combinedScore, null);
+test("price changes and reused keys keep their code and details", async () => {
+  answer(409, { success: false, code: "PRICE_CHANGED", error: "A price has changed.", items: [{ unitPrice: 12 }] });
+  const price = await failure();
+  assert.deepEqual([price.code, price.message, price.data.items[0].unitPrice], ["PRICE_CHANGED", "A price has changed.", 12]);
+  answer(409, { success: false, code: "IDEMPOTENCY_KEY_REUSED", error: "Already saved.", transaction: { total: 10 } });
+  assert.equal((await failure()).code, "IDEMPOTENCY_KEY_REUSED");
 });
 
-test("a sale with one unresolved item among accepted ones is blocked", () => {
-  const r = resolve("Char Samosa do chai Ek Kachori Papad chai");
-  assert.equal(canSaveSale(r.items, r.total, r.pending), false);
-});
-
-test("empty sale cannot be saved", () => {
-  const r = resolve("de do");
-  assert.equal(canSaveSale(r.items, r.total, r.pending), false);
-});
-
-test("payload scores are clean numbers within 0..1 (no 1.0000000000000002)", () => {
-  const r = resolve("teen samosa");
-  for (const it of buildTransactionPayload("teen samosa", r.items, r.total).items) {
-    for (const k of ["levenshteinScore", "tfidfScore", "combinedScore"]) assert.ok(it[k] >= 0 && it[k] <= 1, k);
+test("other failures get plain messages without server details", async () => {
+  for (const [status, pattern] of [[401, /sign-in has ended/], [503, /database is unavailable/i], [400, /rejected/], [500, /Could not save/]]) {
+    answer(status, { success: false, error: "internal detail" });
+    const error = await failure();
+    assert.match(error.message, pattern);
+    assert.doesNotMatch(error.message, /internal detail/);
   }
 });

@@ -405,10 +405,7 @@ describe("products and inventory [real MongoDB]", { skip: uri ? false : "MONGODB
 
   test("saving a sale does not change stock in this phase", async () => {
     const p = await create(a);
-    const sale = {
-      transcript: "do parle ji", total: 20,
-      items: [{ productId: "parle-g", productName: "Parle-G", quantity: 2, unitPrice: 10, subtotal: 20, decision: "accept" }]
-    };
+    const sale = { idempotencyKey: "stock-check-1", transcript: "do parle ji", items: [{ productId: p.id, quantity: 2, unit: "packet" }] };
     assert.equal((await a.post("/api/transactions", sale)).status, 201);
     assert.equal((await a.get(`/api/products/${p.id}`)).body.product.stock, 20);
   });

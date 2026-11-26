@@ -101,7 +101,7 @@ function defineSuite(label, { skip, makeModel }) {
       assert.equal(summary.itemsSold, 9); // 1+2 + 2 + 3+1
     });
 
-    test("6. multiple products: quantities and revenue per product, sorted by quantity (ties by revenue, then name)", async () => {
+    test("6. multiple products: quantities and revenue per product, sorted by revenue (ties by quantity, then name)", async () => {
       const { topProducts } = await run(DAY());
       assert.deepEqual(
         topProducts.map((p) => [p.productName, p.quantity, p.revenue]),

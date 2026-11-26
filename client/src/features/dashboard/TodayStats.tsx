@@ -5,7 +5,7 @@ import { StatCard } from "../../components/ui/StatCard.tsx";
 export interface TodayAnalytics {
   date: string;
   summary: { totalSales: number; transactionCount: number; averageSale: number; itemsSold: number };
-  topProducts: Array<{ productName: string; quantity: number; revenue: number }>;
+  topProducts: Array<{ productName: string; unit?: string; quantity: number; revenue: number }>;
   hourlySales: Array<{ hour: string; revenue: number; transactions: number }>;
 }
 

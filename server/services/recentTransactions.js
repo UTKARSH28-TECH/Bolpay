@@ -20,6 +20,6 @@ export async function getRecentTransactions({ Transaction, limit }) {
     id: String(doc._id),
     confirmedAt: doc.confirmedAt,
     total: doc.total,
-    items: doc.items.map(({ productName, quantity, subtotal }) => ({ productName, quantity, subtotal }))
+    items: doc.items.map(({ productName, quantity, subtotal, unitLabel }) => ({ productName, quantity, subtotal, ...(unitLabel && { unitLabel }) }))
   }));
 }

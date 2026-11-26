@@ -1,26 +1,20 @@
 // Run with: npm test
-// - HTTP tests below use an IN-MEMORY STUB in place of the Mongoose model (no database involved).
-//   They verify validation, status codes and what would be handed to the database.
+// - HTTP tests below use IN-MEMORY STUBS in place of the Mongoose models (no database involved).
+//   They verify validation, pricing, status codes and what would be handed to the database.
 // - connectDatabase failure is tested for real (connects to a closed port).
-// - Real persistence is tested in db.integration.test.js, which only runs when MONGODB_TEST_URI is set.
+// - Real persistence, concurrency and isolation are tested in sales.test.js and db.integration.test.js.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createApp } from "../app.js";
 import { testAuth } from "./helpers/testAuth.js";
+import { productId, saleStubs } from "./helpers/saleStubs.js";
 import { connectDatabase } from "../config/database.js";
 
-const saved = [];
-const stubModel = {
-  async create(doc) {
-    const stored = { _id: `stub-${saved.length + 1}`, ...doc };
-    saved.push(stored);
-    return stored;
-  }
-};
+const { saved, Transaction, Product } = saleStubs();
 
 let server, base, dbUp = true;
 before(async () => {
-  const app = createApp({ Transaction: stubModel, isDbConnected: () => dbUp, authenticate: testAuth });
+  const app = createApp({ Transaction, Product, isDbConnected: () => dbUp, authenticate: testAuth });
   server = app.listen(0);
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -29,93 +23,104 @@ after(() => server.close());
 const post = (body) =>
   fetch(`${base}/api/transactions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
-const item = (over = {}) => ({
-  productId: "tea", productName: "Tea", quantity: 1, unitPrice: 10, subtotal: 10, matchedAlias: "chai",
-  levenshteinScore: 1, tfidfScore: 1, combinedScore: 1, decision: "accept", ...over
-});
+let keys = 0;
+const sale = (items, over = {}) => ({ idempotencyKey: `test-key-${++keys}`, transcript: "test", items, ...over });
+const item = (key = "tea", over = {}) => ({ productId: productId(key), quantity: 1, unit: key === "parle" ? "packet" : "piece", ...over });
 
-test('saves "do parle ji aur ek chai"', async () => {
-  const body = {
-    transcript: "do parle ji aur ek chai",
-    items: [item({ productId: "parle-g", productName: "Parle-G", quantity: 2, subtotal: 20, matchedAlias: "parle ji" }), item()],
-    total: 30
-  };
-  const res = await post(body);
+test("prices and totals come from the products, not the request", async () => {
+  const res = await post(
+    sale([
+      { ...item("parle", { quantity: 2, decision: "accept" }), unitPrice: 0.01, subtotal: 0.02, productName: "Fake name" },
+      item("tea")
+    ], { total: 1, transcript: "do parle ji aur ek chai" })
+  );
   assert.equal(res.status, 201);
-  const json = await res.json();
-  assert.equal(json.success, true);
-  assert.equal(json.transaction.total, 30);
-  assert.ok(json.transaction.confirmedAt, "server sets confirmedAt");
+  const { transaction } = await res.json();
+  assert.equal(transaction.total, 30);
+  assert.equal(transaction.totalPaise, 3000);
+  assert.deepEqual(transaction.items.map((i) => [i.productName, i.quantity, i.unitPrice, i.subtotal]), [["Parle-G", 2, 10, 20], ["Tea", 1, 10, 10]]);
+  assert.ok(transaction.confirmedAt, "server sets confirmedAt");
+  assert.equal("idempotencyKey" in transaction, false);
+  assert.equal("requestHash" in transaction, false);
 });
 
-test('saves "teen samosa"', async () => {
-  const res = await post({
-    transcript: "teen samosa",
-    items: [item({ productId: "samosa", productName: "Samosa", quantity: 3, unitPrice: 15, subtotal: 45, matchedAlias: "samosa" })],
-    total: 45
-  });
-  assert.equal(res.status, 201);
+test("part quantities are priced exactly, in the product's unit", async () => {
+  const half = await (await post(sale([item("sugar", { quantity: 0.5, unit: "kg" })]))).json();
+  assert.equal(half.transaction.total, 22.75);
+  const grams = await (await post(sale([item("sugar", { quantity: 250, unit: "g" })]))).json();
+  assert.deepEqual([grams.transaction.items[0].quantity, grams.transaction.items[0].unit, grams.transaction.total], [0.25, "kg", 11.38]);
 });
 
-test("review item is rejected until the frontend marks it confirmed", async () => {
-  const review = { transcript: "ek samosse", total: 15 };
-  const samosa = { productId: "samosa", productName: "Samosa", unitPrice: 15, subtotal: 15 };
-  assert.equal((await post({ ...review, items: [item({ ...samosa, decision: "review" })] })).status, 400);
-  assert.equal((await post({ ...review, items: [item({ ...samosa, decision: "confirmed" })] })).status, 201);
-});
-
-test("unresolved item is rejected until the user resolves it", async () => {
-  const unresolved = item({ productId: null, productName: null, unitPrice: null, subtotal: 0, decision: "unresolved" });
-  assert.equal((await post({ transcript: "paanch rupay wali chocolate", items: [unresolved], total: 0 })).status, 400);
-  const resolved = item({ productId: "coke", productName: "Coke", unitPrice: 40, subtotal: 40, matchedAlias: null, decision: "confirmed" });
-  assert.equal((await post({ transcript: "paanch rupay wali chocolate", items: [resolved], total: 40 })).status, 201);
-});
-
-test("an unresolved item mixed into an otherwise valid sale blocks the whole sale", async () => {
-  const bad = item({ productId: null, productName: "papad", decision: "unresolved", subtotal: 0, unitPrice: 0 });
-  const res = await post({ transcript: "ek chai papad", items: [item(), bad], total: 10 });
-  assert.equal(res.status, 400);
-});
-
-test("invalid quantity is rejected (0, negative, fractional, text)", async () => {
-  for (const quantity of [0, -2, 1.5, "2"]) {
-    const res = await post({ transcript: "x", items: [item({ quantity, subtotal: 10 })], total: 10 });
-    assert.equal(res.status, 400, `quantity ${JSON.stringify(quantity)} should be rejected`);
+test("units and quantities that do not fit the product are refused", async () => {
+  for (const bad of [
+    item("tea", { quantity: 0.5 }),
+    item("tea", { unit: "kg" }),
+    item("parle", { unit: "box" }),
+    item("sugar", { quantity: 1, unit: "l" }),
+    item("sugar", { quantity: 0.0001, unit: "kg" })
+  ]) {
+    assert.equal((await post(sale([bad]))).status, 400, JSON.stringify(bad));
   }
 });
 
-test("incorrect frontend total is rejected, not trusted", async () => {
-  const res = await post({ transcript: "ek chai", items: [item()], total: 1 });
-  assert.equal(res.status, 400);
-  assert.match((await res.json()).details[0], /total/);
+test("unknown, inactive and malformed products are refused, and one bad line blocks the whole sale", async () => {
+  const before = saved.length;
+  const unknown = await post(sale([item("tea"), item("tea", { productId: "650000000000000000000099" })]));
+  assert.equal(unknown.status, 400);
+  assert.equal((await unknown.json()).items[0].error, "This product is not available.");
+  assert.match((await (await post(sale([item("old")]))).json()).error, /inactive/);
+  assert.equal((await post(sale([item("tea", { productId: "parle-g" })]))).status, 400);
+  assert.equal(saved.length, before);
 });
 
-test("incorrect frontend subtotal is rejected, not trusted", async () => {
-  const res = await post({ transcript: "do chai", items: [item({ quantity: 2, subtotal: 5 })], total: 5 });
-  assert.equal(res.status, 400);
+test("an unconfirmed (review) item is rejected", async () => {
+  assert.equal((await post(sale([item("tea", { decision: "review" })]))).status, 400);
+  assert.equal((await post(sale([item("tea", { decision: "confirmed" })]))).status, 201);
 });
 
-test("empty items array / missing transcript / malformed JSON are rejected", async () => {
-  assert.equal((await post({ transcript: "x", items: [], total: 0 })).status, 400);
-  assert.equal((await post({ items: [item()], total: 10 })).status, 400);
+test("invalid quantity is rejected (0, negative, text, missing, too large)", async () => {
+  for (const quantity of [0, -2, "2", undefined, 1_000_001]) {
+    assert.equal((await post(sale([item("tea", { quantity })]))).status, 400, `quantity ${JSON.stringify(quantity)}`);
+  }
+});
+
+test("a changed price is reported instead of being charged silently", async () => {
+  const res = await post(sale([item("tea", { expectedUnitPrice: 8 })]));
+  assert.equal(res.status, 409);
+  const json = await res.json();
+  assert.equal(json.code, "PRICE_CHANGED");
+  assert.deepEqual(json.items.map((i) => [i.name, i.unitPrice]), [["Tea", 10]]);
+  assert.equal((await post(sale([item("tea", { expectedUnitPrice: 10 })]))).status, 201);
+});
+
+test("the same key returns the first sale; a different bill under it is refused", async () => {
+  const body = sale([item("tea", { quantity: 3 })]);
+  const first = await post(body);
+  const count = saved.length;
+  const again = await post(body);
+  assert.deepEqual([first.status, again.status], [201, 200]);
+  const json = await again.json();
+  assert.equal(json.repeated, true);
+  assert.equal(json.transaction._id, (await first.json()).transaction._id);
+  const different = await post({ ...body, items: [item("tea", { quantity: 4 })] });
+  assert.equal(different.status, 409);
+  assert.equal((await different.json()).code, "IDEMPOTENCY_KEY_REUSED");
+  assert.equal(saved.length, count);
+});
+
+test("missing key, empty items, long transcript and malformed JSON are rejected; transcript is optional", async () => {
+  assert.equal((await post({ transcript: "x", items: [item()] })).status, 400);
+  assert.equal((await post(sale([]))).status, 400);
+  assert.equal((await post(sale([item()], { transcript: "x".repeat(501) }))).status, 400);
+  assert.equal((await post(sale([item()], { transcript: undefined }))).status, 201);
   const bad = await fetch(`${base}/api/transactions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{oops" });
   assert.equal(bad.status, 400);
-});
-
-test("negative price/total are rejected", async () => {
-  assert.equal((await post({ transcript: "x", items: [item({ unitPrice: -10, subtotal: -10 })], total: -10 })).status, 400);
-});
-
-test("nothing invalid reached the (stub) database", () => {
-  // Only the 4 valid sales above were handed to the model.
-  assert.equal(saved.length, 4);
-  assert.ok(saved.every((t) => t.items.every((i) => ["accept", "confirmed"].includes(i.decision))));
 });
 
 test("database unavailable: save returns a clear 503 and /api/health reports disconnected", async () => {
   dbUp = false;
   try {
-    const res = await post({ transcript: "ek chai", items: [item()], total: 10 });
+    const res = await post(sale([item()]));
     assert.equal(res.status, 503);
     assert.match((await res.json()).error, /unavailable/i);
     const health = await fetch(`${base}/api/health`);
@@ -140,8 +145,6 @@ test("REAL: connectDatabase fails clearly when MONGODB_URI is missing", async ()
 });
 
 test("scores that are 1 plus floating-point noise are tolerated; clearly invalid scores are not", async () => {
-  const good = await post({ transcript: "teen samosa", items: [item({ tfidfScore: 1.0000000000000002 })], total: 10 });
-  assert.equal(good.status, 201);
-  const bad = await post({ transcript: "x", items: [item({ combinedScore: 1.5 })], total: 10 });
-  assert.equal(bad.status, 400);
+  assert.equal((await post(sale([item("tea", { tfidfScore: 1.0000000000000002 })]))).status, 201);
+  assert.equal((await post(sale([item("tea", { combinedScore: 1.5 })]))).status, 400);
 });

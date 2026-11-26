@@ -41,7 +41,7 @@ export function RecentSales({ version }: { version: number }) {
                 header: "Sale",
                 cell: (t) => (
                   <>
-                    <span className="block font-semibold">{t.items.map((i) => `${i.productName} × ${i.quantity}`).join(", ")}</span>
+                    <span className="block font-semibold">{t.items.map((i) => `${i.productName} × ${i.quantity}${i.unitLabel ? ` ${i.unitLabel}` : ""}`).join(", ")}</span>
                     <span className="block text-xs text-faint">{formatSaleTime(t.confirmedAt, data.timeZone)}</span>
                   </>
                 )

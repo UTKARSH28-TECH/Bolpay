@@ -50,6 +50,18 @@ export function createProductsRouter({ Product, StockMovement }) {
     });
   }
 
+  // Everything Voice POS needs to match and price a bill. No purchase costs.
+  router.get("/catalogue", async (req, res) => {
+    const products = await Product.find({ shopId: req.auth.shopId, isDeleted: false, status: "active" }).sort({ name: 1 }).limit(5000);
+    res.json({
+      success: true,
+      products: products.map((p) => {
+        const { id, name, aliases, sku, barcode, unit, customUnit, unitLabel, sellingPrice, stock } = publicProduct(p, { includeCost: false });
+        return { id, name, aliases, sku, barcode, unit, customUnit, unitLabel, sellingPrice, stock };
+      })
+    });
+  });
+
   router.get("/", async (req, res) => {
     const query = {};
     for (const [key, value] of Object.entries(req.query)) {

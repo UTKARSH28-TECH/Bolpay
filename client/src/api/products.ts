@@ -1,4 +1,5 @@
 // Product and inventory APIs. A 401 on any of them ends the session in the UI (apiFetch).
+import type { CatalogueProduct } from "../voice/types.ts";
 import { call } from "./account.ts";
 import { apiFetch } from "./apiFetch.js";
 
@@ -113,6 +114,9 @@ export const createProduct = (input: ProductInput) => call<Saved>(apiFetch, "POS
 export const updateProduct = (id: string, input: ProductInput) => call<Saved>(apiFetch, "PUT", one(id), input);
 export const deleteProduct = (id: string) => call<{ product: Product }>(apiFetch, "DELETE", one(id));
 export const restoreProduct = (id: string) => call<{ product: Product }>(apiFetch, "POST", `${one(id)}/restore`);
+
+/** Everything Voice POS needs: all active products of the shop. */
+export const getCatalogue = () => call<{ products: CatalogueProduct[] }>(apiFetch, "GET", "/api/products/catalogue");
 
 export const getOverview = () => call<{ overview: Overview }>(apiFetch, "GET", "/api/inventory");
 export const getHistory = (query: { productId?: string; page?: number; limit?: number }) =>

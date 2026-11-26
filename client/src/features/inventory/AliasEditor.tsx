@@ -20,7 +20,7 @@ export function AliasEditor({ value, onChange, error }: { value: string[]; onCha
 
   return (
     <div>
-      <Field label="Voice aliases (optional)" error={error} hint="What customers or you call it, e.g. parle g, parle glucose. Used by voice selling from Phase 4.">
+      <Field label="Voice aliases (optional)" error={error} hint="What you say for it, e.g. cheeni, chini. For Hindi voice mode, add the Hindi spelling too, e.g. चीनी.">
         {(field) => (
           <div className="flex gap-2">
             <TextInput

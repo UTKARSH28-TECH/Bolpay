@@ -19,6 +19,7 @@ export function normalizeAnalytics(raw) {
     },
     topProducts: (Array.isArray(raw?.topProducts) ? raw.topProducts : []).map((p) => ({
       productName: String(p.productName ?? "Unknown"),
+      ...(typeof p.unit === "string" && { unit: p.unit }),
       quantity: num(p.quantity),
       revenue: num(p.revenue)
     })),

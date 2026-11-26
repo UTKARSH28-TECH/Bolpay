@@ -39,4 +39,28 @@ export function toPaise(rupees) {
 
 export const fromPaise = (paise) => paise / 100;
 
+// The only unit conversions there are: [multiply by, divide by]. Containers are never converted.
+const CONVERSIONS = {
+  "g>kg": [1, 1000],
+  "kg>g": [1000, 1],
+  "ml>l": [1, 1000],
+  "l>ml": [1000, 1],
+  "dozen>piece": [12, 1],
+  "piece>dozen": [1, 12]
+};
+
+/**
+ * `quantity` given in `fromUnit`, as thousandths of `toUnit`; null when the units are incompatible
+ * or either unit cannot hold the amount (half a piece, a fraction of a gram).
+ */
+export function convertQuantity(quantity, fromUnit, toUnit) {
+  if (toMilli(quantity, fromUnit) === null) return null;
+  if (fromUnit === toUnit) return toMilli(quantity, toUnit);
+  const rule = CONVERSIONS[`${fromUnit}>${toUnit}`];
+  return rule ? toMilli((quantity * rule[0]) / rule[1], toUnit) : null;
+}
+
+/** Paise for a quantity at a unit price, rounded half up, in exact integer arithmetic. */
+export const linePaise = (quantityMilli, unitPricePaise) => Number((BigInt(quantityMilli) * BigInt(unitPricePaise) + 500n) / 1000n);
+
 export const unitLabel = (unit, customUnit) => (unit === "other" && customUnit ? customUnit : UNITS[unit]?.label ?? unit);

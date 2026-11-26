@@ -7,7 +7,9 @@ import mongoose from "mongoose";
 import { createApp } from "../app.js";
 import { loadConfig } from "../config/security.js";
 import { connectDatabase, disconnectDatabase, isDatabaseConnected } from "../config/database.js";
+import { Product } from "../models/Product.js";
 import { Session } from "../models/Session.js";
+import { StockMovement } from "../models/StockMovement.js";
 import { Shop } from "../models/Shop.js";
 import { Transaction } from "../models/Transaction.js";
 import { User } from "../models/User.js";
@@ -25,7 +27,7 @@ describe("accounts and shop isolation [real MongoDB]", { skip: uri ? false : "MO
   const serve = (overrides = {}) => {
     const base = loadConfig({});
     const config = { ...base, rateLimits: { ...base.rateLimits, loginPerAccount: 100, loginPerIp: 1000, registerPerIp: 1000 }, ...overrides };
-    const server = createApp({ Transaction, isDbConnected: isDatabaseConnected, models: { User, Shop, Session }, config }).listen(0);
+    const server = createApp({ Transaction, isDbConnected: isDatabaseConnected, models: { User, Shop, Session, Product, StockMovement }, config }).listen(0);
     servers.push(server);
     return `http://127.0.0.1:${server.address().port}`;
   };
@@ -58,11 +60,17 @@ describe("accounts and shop isolation [real MongoDB]", { skip: uri ? false : "MO
   };
 
   const shopDetails = (name) => ({ name, category: "kirana" });
-  const sale = (total) => ({
+  // A sale of one tea priced `total`. The product is created directly in the given shop.
+  let sales = 0;
+  const sale = (total, product = { _id: new mongoose.Types.ObjectId() }) => ({
+    idempotencyKey: `auth-test-${++sales}`,
     transcript: "ek chai",
-    items: [{ productId: "tea", productName: "Tea", quantity: 1, unitPrice: total, subtotal: total, decision: "accept" }],
-    total
+    items: [{ productId: String(product._id), quantity: 1, unit: "piece", decision: "accept" }]
   });
+  const teaFor = async (shopName, total) =>
+    sale(total, await Product.create({ shopId: (await Shop.findOne({ name: shopName }))._id, name: "Tea", unit: "piece", sellingPricePaise: total * 100 }));
+  /** The shape stored before accounts existed. */
+  const legacySale = (total) => ({ transcript: "ek chai", items: [{ productId: "tea", productName: "Tea", quantity: 1, unitPrice: total, subtotal: total, decision: "accept" }], total });
 
   /** A registered user with a finished shop. */
   const owner = async (base, email, shopName) => {
@@ -85,7 +93,7 @@ describe("accounts and shop isolation [real MongoDB]", { skip: uri ? false : "MO
     await disconnectDatabase();
   });
   beforeEach(async () => {
-    await Promise.all([User, Shop, Session, Transaction].map((m) => m.deleteMany({})));
+    await Promise.all([User, Shop, Session, Transaction, Product].map((m) => m.deleteMany({})));
   });
 
   // ---------- registration ----------
@@ -313,7 +321,7 @@ describe("accounts and shop isolation [real MongoDB]", { skip: uri ? false : "MO
     await staff.post("/api/auth/register", { name: "S", email: "s@example.com", password: PASSWORD });
     await User.updateOne({ email: "s@example.com" }, { role: "staff", shopId: (await Shop.findOne({}))._id });
 
-    assert.equal((await staff.post("/api/transactions", sale(10))).status, 201);
+    assert.equal((await staff.post("/api/transactions", await teaFor("Shop A", 10))).status, 201);
     assert.equal((await staff.get("/api/shop/me")).status, 200);
     assert.equal((await staff.put("/api/shop/me", shopDetails("Taken over"))).status, 403);
     assert.equal((await a.get("/api/shop/me")).body.shop.name, "Shop A");
@@ -326,13 +334,17 @@ describe("accounts and shop isolation [real MongoDB]", { skip: uri ? false : "MO
     const shopA = await Shop.findOne({ name: "Shop A" });
     const shopB = await Shop.findOne({ name: "Shop B" });
 
-    assert.equal((await a.post("/api/transactions", sale(10))).status, 201);
+    const mine = await teaFor("Shop A", 10);
+    assert.equal((await a.post("/api/transactions", mine)).status, 201);
     // B tries to write into A's shop by naming it in the body and the query.
-    const forged = await b.post(`/api/transactions?shopId=${shopA._id}`, { ...sale(99), shopId: String(shopA._id) });
+    // B cannot sell A's product, even naming A's shop.
+    const stolen = await b.post(`/api/transactions?shopId=${shopA._id}`, { ...mine, idempotencyKey: "stolen-key-1", shopId: String(shopA._id) });
+    assert.equal(stolen.status, 400);
+    const forged = await b.post(`/api/transactions?shopId=${shopA._id}`, { ...(await teaFor("Shop B", 99)), shopId: String(shopA._id) });
     assert.equal(forged.status, 201);
     assert.equal(forged.body.transaction.shopId, String(shopB._id));
     // A record with no shop (saved before accounts existed) belongs to nobody.
-    await Transaction.collection.insertOne({ ...sale(500), confirmedAt: new Date() });
+    await Transaction.collection.insertOne({ ...legacySale(500), confirmedAt: new Date() });
 
     for (const [who, total] of [[a, 10], [b, 99]]) {
       const list = await who.get(`/api/transactions?shopId=${shopA._id}&limit=50`);
@@ -357,7 +369,7 @@ describe("accounts and shop isolation [real MongoDB]", { skip: uri ? false : "MO
     assert.equal((await c.post("/api/transactions", sale(10), { "Content-Type": "text/plain" })).status, 415);
     assert.equal((await c.post("/api/transactions", sale(10), { "Content-Type": "application/x-www-form-urlencoded" })).status, 415);
     assert.equal(await Transaction.countDocuments(), 0);
-    assert.equal((await c.post("/api/transactions", sale(10), { Origin: ORIGIN })).status, 201);
+    assert.equal((await c.post("/api/transactions", await teaFor("Shop A", 10), { Origin: ORIGIN })).status, 201);
   });
 
   test("CORS headers are given to the web app's origin only; security headers are set", async () => {
@@ -403,11 +415,11 @@ describe("accounts and shop isolation [real MongoDB]", { skip: uri ? false : "MO
   test("legacy records are assigned without altering them, and the step can be undone", async () => {
     const col = Transaction.collection;
     const legacy = [1, 2].map((n) => ({
-      ...sale(n * 10), confirmedAt: new Date("2026-10-08T05:00:00Z"), updatedAt: new Date("2026-10-08T05:00:00Z"), __v: 0
+      ...legacySale(n * 10), confirmedAt: new Date("2026-10-08T05:00:00Z"), updatedAt: new Date("2026-10-08T05:00:00Z"), __v: 0
     }));
     await col.insertMany(legacy.map((d) => ({ ...d })));
     const otherShop = new mongoose.Types.ObjectId();
-    await col.insertOne({ ...sale(77), shopId: otherShop, confirmedAt: new Date() });
+    await col.insertOne({ ...legacySale(77), shopId: otherShop, confirmedAt: new Date() });
     const before = await findUnowned(col);
     assert.equal(before.length, 2);
 

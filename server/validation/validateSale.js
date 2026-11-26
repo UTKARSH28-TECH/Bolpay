@@ -1,70 +1,66 @@
-// The server never trusts the browser: every field is checked and money is recalculated.
-// This module does NOT interpret speech or match products (that stays in the frontend NLP layer).
+// Shape of a sale request. The browser says WHICH products and HOW MUCH; it never sets a price.
+// Prices, totals and product rules are applied by services/saleBuilder.js.
+import mongoose from "mongoose";
+import { toMilli, UNITS } from "../services/units.js";
 
 export const SAVEABLE_DECISIONS = ["accept", "confirmed"];
-const MAX_ITEMS = 50;
-const MAX_QUANTITY = 1000;
+export const MAX_ITEMS = 50;
+const MAX_TRANSCRIPT = 500;
+const SCORES = ["levenshteinScore", "tfidfScore", "combinedScore"];
 
-const round2 = (n) => Math.round(n * 100) / 100;
-const isNonEmptyString = (v) => typeof v === "string" && v.trim().length > 0;
-const isMoney = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0;
 const isOptionalScore = (v) => v === undefined || v === null || (typeof v === "number" && v >= 0 && v <= 1 + 1e-6);
 
-/**
- * Returns { ok: true, sale } with server-recomputed subtotals/total,
- * or { ok: false, errors: [...] } describing what is wrong.
- */
+/** Returns { ok: true, sale } or { ok: false, errors: [...] }. */
 export function validateSale(body) {
-  const errors = [];
   if (!body || typeof body !== "object") return { ok: false, errors: ["Request body must be a JSON object."] };
+  const errors = [];
+  const { idempotencyKey, transcript = "", items } = body;
 
-  if (!isNonEmptyString(body.transcript)) errors.push("transcript is required.");
-  if (!Array.isArray(body.items) || body.items.length === 0) {
+  if (!(typeof idempotencyKey === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(idempotencyKey))) {
+    errors.push("idempotencyKey is required (8 to 64 letters, numbers, - or _).");
+  }
+  if (typeof transcript !== "string" || transcript.length > MAX_TRANSCRIPT) {
+    errors.push(`transcript must be text of up to ${MAX_TRANSCRIPT} characters.`);
+  }
+  if (!Array.isArray(items) || items.length === 0) {
     errors.push("items must be a non-empty array.");
     return { ok: false, errors };
   }
-  if (body.items.length > MAX_ITEMS) errors.push(`items cannot contain more than ${MAX_ITEMS} entries.`);
+  if (items.length > MAX_ITEMS) errors.push(`items cannot contain more than ${MAX_ITEMS} entries.`);
 
-  const items = [];
-  body.items.slice(0, MAX_ITEMS).forEach((raw, i) => {
+  const lines = [];
+  items.slice(0, MAX_ITEMS).forEach((raw, i) => {
     const at = `items[${i}]`;
     if (!raw || typeof raw !== "object") return errors.push(`${at} must be an object.`);
+    const { productId, quantity, unit, expectedUnitPrice, matchedAlias, decision = "confirmed" } = raw;
 
-    if (!isNonEmptyString(raw.productName)) errors.push(`${at}.productName is required.`);
-    if (!isNonEmptyString(raw.productId)) errors.push(`${at}.productId is required (unresolved items cannot be saved).`);
-    if (!Number.isInteger(raw.quantity) || raw.quantity < 1 || raw.quantity > MAX_QUANTITY)
-      errors.push(`${at}.quantity must be a whole number between 1 and ${MAX_QUANTITY}.`);
-    if (!isMoney(raw.unitPrice)) errors.push(`${at}.unitPrice must be a number >= 0.`);
-    if (!isMoney(raw.subtotal)) errors.push(`${at}.subtotal must be a number >= 0.`);
-    if (!SAVEABLE_DECISIONS.includes(raw.decision))
-      errors.push(`${at}.decision must be "accept" or "confirmed" (review/unresolved items must be confirmed first).`);
-    for (const key of ["levenshteinScore", "tfidfScore", "combinedScore"]) {
-      if (!isOptionalScore(raw[key])) errors.push(`${at}.${key} must be between 0 and 1.`);
+    if (typeof productId !== "string" || !mongoose.isValidObjectId(productId)) errors.push(`${at}.productId is required.`);
+    if (!Object.hasOwn(UNITS, unit)) errors.push(`${at}.unit is not a known unit.`);
+    else if (!(toMilli(quantity, unit) > 0)) errors.push(`${at}.quantity must be above 0 and valid for ${unit}.`);
+    if (expectedUnitPrice !== undefined && !(typeof expectedUnitPrice === "number" && expectedUnitPrice >= 0)) {
+      errors.push(`${at}.expectedUnitPrice must be a number >= 0.`);
     }
+    if (!SAVEABLE_DECISIONS.includes(decision)) errors.push(`${at}.decision must be "accept" or "confirmed".`);
+    if (matchedAlias !== undefined && matchedAlias !== null && (typeof matchedAlias !== "string" || matchedAlias.length > 100)) {
+      errors.push(`${at}.matchedAlias must be short text.`);
+    }
+    for (const key of SCORES) if (!isOptionalScore(raw[key])) errors.push(`${at}.${key} must be between 0 and 1.`);
 
-    if (isMoney(raw.unitPrice) && Number.isInteger(raw.quantity) && isMoney(raw.subtotal)) {
-      const expected = round2(raw.quantity * raw.unitPrice);
-      if (round2(raw.subtotal) !== expected) errors.push(`${at}.subtotal (${raw.subtotal}) does not equal quantity x unitPrice (${expected}).`);
-      items.push({
-        productId: raw.productId,
-        productName: raw.productName?.trim(),
-        quantity: raw.quantity,
-        unitPrice: raw.unitPrice,
-        subtotal: expected, // server-calculated
-        matchedAlias: raw.matchedAlias ?? null,
+    lines.push({
+      productId,
+      quantity,
+      unit,
+      expectedUnitPrice,
+      match: {
+        matchedAlias: matchedAlias ?? null,
         levenshteinScore: raw.levenshteinScore ?? null,
         tfidfScore: raw.tfidfScore ?? null,
         combinedScore: raw.combinedScore ?? null,
-        decision: raw.decision
-      });
-    }
+        decision
+      }
+    });
   });
 
-  if (!isMoney(body.total)) errors.push("total must be a number >= 0.");
   if (errors.length > 0) return { ok: false, errors };
-
-  const total = round2(items.reduce((sum, it) => sum + it.subtotal, 0));
-  if (round2(body.total) !== total) return { ok: false, errors: [`total (${body.total}) does not match the sum of item subtotals (${total}).`] };
-
-  return { ok: true, sale: { transcript: body.transcript.trim(), items, total } };
+  return { ok: true, sale: { idempotencyKey, transcript: transcript.trim(), lines } };
 }

@@ -7,8 +7,14 @@ const hourLabel = (h) => `${String(h).padStart(2, "0")}:00`;
 /**
  * One MongoDB aggregation (using $facet) computes everything for the day, so transactions
  * are never loaded into Node memory. Uses the existing Transaction fields only:
- * confirmedAt, total, items[].productId/productName/quantity/subtotal.
+ * confirmedAt, total, items[].productId/productName/unit/unitLabel/quantity/subtotal.
+ *
+ * Items sold: counted units add their quantity; a weighed or measured line (0.5 kg) counts as 1.
+ * Older sales have no unit and are counted by quantity, as before.
  */
+const MEASURED_UNITS = ["kg", "g", "l", "ml", "other"];
+const itemCount = { $map: { input: "$items", as: "i", in: { $cond: [{ $in: ["$$i.unit", MEASURED_UNITS] }, 1, "$$i.quantity"] } } };
+
 export function buildDailyPipeline(start, end, timeZone) {
   return [
     { $match: { confirmedAt: { $gte: start, $lt: end } } },
@@ -20,7 +26,7 @@ export function buildDailyPipeline(start, end, timeZone) {
               _id: null,
               totalSales: { $sum: "$total" },
               transactionCount: { $sum: 1 },
-              itemsSold: { $sum: { $sum: "$items.quantity" } }
+              itemsSold: { $sum: { $sum: itemCount } }
             }
           }
         ],
@@ -28,13 +34,13 @@ export function buildDailyPipeline(start, end, timeZone) {
           { $unwind: "$items" },
           {
             $group: {
-              _id: "$items.productId",
+              _id: { productId: "$items.productId", unit: "$items.unitLabel" }, // quantities of different units are not added
               productName: { $first: "$items.productName" },
               quantity: { $sum: "$items.quantity" },
               revenue: { $sum: "$items.subtotal" }
             }
           },
-          { $sort: { quantity: -1, revenue: -1, productName: 1 } },
+          { $sort: { revenue: -1, quantity: -1, productName: 1 } }, // money compares across units; quantities do not
           { $limit: TOP_PRODUCTS_LIMIT }
         ],
         hourly: [
@@ -84,9 +90,10 @@ export async function getDailyAnalytics({ Transaction, now = new Date(), timeZon
       itemsSold: s?.itemsSold ?? 0
     },
     topProducts: (facets?.topProducts ?? []).map((p) => ({
-      productId: p._id,
+      productId: p._id.productId,
       productName: p.productName,
-      quantity: p.quantity,
+      ...(p._id.unit && { unit: p._id.unit }),
+      quantity: Math.round(p.quantity * 1000) / 1000,
       revenue: round2(p.revenue)
     })),
     hourlySales

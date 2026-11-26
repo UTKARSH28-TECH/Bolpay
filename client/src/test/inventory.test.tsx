@@ -82,7 +82,7 @@ describe("inventory list", () => {
     expect(rows.getByText("SKU PG-1 · Barcode 8901719100000")).toBeTruthy();
     expect(rows.getByText("₹8")).toBeTruthy();
     expect(screen.getByText("₹32")).toBeTruthy();
-    expect(screen.getByText(/Voice POS still uses its built-in price list/)).toBeTruthy();
+    expect(screen.getByText(/Sales do not reduce stock yet/)).toBeTruthy();
   });
 
   test("search and filters are sent to the server", async () => {

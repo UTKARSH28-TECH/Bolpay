@@ -152,7 +152,7 @@ export default function InventoryPage() {
 
       <p className="mb-4 flex items-start gap-2 rounded-xl bg-warning-soft p-3 text-sm text-warning">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Voice POS still uses its built-in price list, and sales do not reduce stock yet. Both are planned for later phases.
+        Sales do not reduce stock yet, so record what leaves the shelf with a stock adjustment or a count.
       </p>
 
       <OverviewCards overview={overview} loading={list.status === "loading"} onView={showView} />

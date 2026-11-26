@@ -1,26 +1,19 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import { buildTransactionPayload, canSaveSale, saveTransaction } from "../../api/transactions.js";
-import { applyUserChoices, parseSaleTranscript } from "../../nlp/parser.js";
-import { useSpeechRecognition } from "../../speech/useSpeechRecognition.js";
+// The Voice POS session: speech, the shop's catalogue and the bill. It lives above the routes,
+// so moving between pages loses nothing, and it is discarded on sign-out.
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { getCatalogue } from "../../api/products.ts";
+import { saveTransaction } from "../../api/transactions.js";
 import { useToast } from "../../components/ui/Toast.tsx";
-import type { ParsedSale, SaleItem } from "./types.ts";
+import { useSpeechRecognition } from "../../speech/useSpeechRecognition.js";
+import { billView, cartReducer, emptyCart, salePayload } from "../../voice/cart.ts";
+import { interpret } from "../../voice/interpret.ts";
+import type { CatalogueProduct } from "../../voice/types.ts";
 
-export type SaveState =
-  | { status: "idle" | "saving" }
-  | { status: "saved"; transactionId: string }
-  | { status: "error"; error: string };
-
-/** Everything the user has done to the sale for one particular transcript. */
-interface Draft {
-  id: number;
-  transcript: string;
-  choices: Record<number, string>; // item index -> productId chosen or confirmed by the user
-  changing: Record<number, boolean>; // item index -> product picker open
-  explaining: Record<number, boolean>; // item index -> explanation open
-  save: SaveState;
+export interface Catalogue {
+  status: "loading" | "ready" | "error";
+  /** The last loaded list; null until the first successful load. */
+  products: CatalogueProduct[] | null;
 }
-
-const freshDraft = (id: number, transcript: string): Draft => ({ id, transcript, choices: {}, changing: {}, explaining: {}, save: { status: "idle" } });
 
 function useSaleState(defaultLang: string) {
   const [lang, setLang] = useState(defaultLang);
@@ -32,92 +25,82 @@ function useSaleState(defaultLang: string) {
   }
   const [manualText, setManualText] = useState("");
   const [savedVersion, setSavedVersion] = useState(0); // bumped after each saved sale so figures reload
+  const [catalogue, setCatalogue] = useState<Catalogue>({ status: "loading", products: null });
+  const [cart, dispatch] = useReducer(cartReducer, undefined, () => emptyCart());
   const speech = useSpeechRecognition(lang);
   const toast = useToast();
-  const transcript: string = speech.transcript;
 
-  // A different transcript is a different sale: confirmations and save status start again.
-  const [stored, setStored] = useState(() => freshDraft(0, transcript));
-  let draft = stored;
-  if (stored.transcript !== transcript) {
-    draft = freshDraft(stored.id + 1, transcript);
-    setStored(draft);
+  const request = useRef(0);
+  const loadCatalogue = useCallback(() => {
+    const id = ++request.current; // ignore answers that arrive out of order
+    setCatalogue((c) => ({ ...c, status: "loading" }));
+    getCatalogue().then(
+      ({ products }) => id === request.current && setCatalogue({ status: "ready", products }),
+      () => id === request.current && setCatalogue((c) => ({ ...c, status: "error" }))
+    );
+  }, []);
+
+  const products = catalogue.products;
+  const busy = speech.status !== "idle";
+
+  /** Adds one finished utterance or typed command to the bill. */
+  const addCommand = (text: string) => {
+    if (!text || !products?.length) return;
+    dispatch({ type: "heard", transcript: text, mentions: interpret(text, products) });
+  };
+
+  // Speech is processed once, when listening ends; live text is never added.
+  const wasListening = useRef(false);
+  const transcript: string = speech.transcript;
+  useEffect(() => {
+    if (busy) {
+      wasListening.current = true;
+    } else if (wasListening.current) {
+      wasListening.current = false;
+      addCommand(transcript);
+    }
+  }, [busy, transcript]);
+
+  function submitTyped() {
+    const text = manualText.trim();
+    if (!text || busy) return;
+    speech.setManualTranscript(text);
+    addCommand(text);
+    setManualText("");
   }
 
-  const parsed = useMemo(() => parseSaleTranscript(transcript) as unknown as ParsedSale, [transcript]);
-  const { items, total, pending } = useMemo(
-    () => applyUserChoices(parsed.items, draft.choices) as unknown as { items: SaleItem[]; total: number; pending: boolean },
-    [parsed, draft.choices]
-  );
+  const view = useMemo(() => billView(cart, products ?? []), [cart, products]);
 
-  const busy = speech.status !== "idle";
-  const saved = draft.save.status === "saved";
-  const readyToSave: boolean = canSaveSale(items, total, pending);
-
-  const update = (change: (d: Draft) => Partial<Draft>) => setStored((d) => ({ ...d, ...change(d) }));
-
-  const choose = (i: number, productId: string) =>
-    update((d) => ({ choices: { ...d.choices, [i]: productId }, changing: { ...d.changing, [i]: false } }));
-  const startChanging = (i: number) => update((d) => ({ changing: { ...d.changing, [i]: true } }));
-  const toggleExplain = (i: number) => update((d) => ({ explaining: { ...d.explaining, [i]: !d.explaining[i] } }));
-
-  const saving = useRef(new Set<number>()); // blocks a second click before the button re-renders as disabled
-
+  const saving = useRef(false); // blocks a second click before the button re-renders as disabled
   async function save() {
-    const id = draft.id;
-    if (!readyToSave || busy || saved || saving.current.has(id)) return;
-    saving.current.add(id);
-    // The result is applied only if the user is still on the sale that was saved.
-    const setSave = (state: SaveState) => setStored((d) => (d.id === id ? { ...d, save: state } : d));
-    setSave({ status: "saving" });
+    if (!view.canSave || busy || saving.current) return;
+    saving.current = true;
+    dispatch({ type: "save", save: { status: "saving" } });
     try {
-      const tx = await saveTransaction(buildTransactionPayload(transcript, items, total));
-      setSave({ status: "saved", transactionId: tx._id ?? tx.id });
+      const { transaction, repeated } = await saveTransaction(salePayload(cart, products ?? []));
+      dispatch({ type: "save", save: { status: "saved", transactionId: transaction._id, total: transaction.total, repeated } });
       setSavedVersion((v) => v + 1);
-      toast("success", "Sale saved.");
+      toast("success", repeated ? "This bill had already been saved." : "Sale saved.");
+      loadCatalogue();
     } catch (e) {
-      const error = (e as Error).message;
-      setSave({ status: "error", error });
-      toast("error", error);
+      const { message, code } = e as Error & { code?: string };
+      dispatch({ type: "save", save: { status: "error", error: message, code } });
+      toast("error", message);
+      // Prices or products changed on the server: show the current ones. The bill and its key are kept.
+      if (code === "PRICE_CHANGED" || code === "INVALID_ITEMS") loadCatalogue();
     } finally {
-      saving.current.delete(id);
+      saving.current = false;
     }
   }
 
-  const { reset, setManualTranscript } = speech;
+  const { reset } = speech;
   const clear = useCallback(() => {
     reset();
     setManualText("");
+    dispatch({ type: "clear" });
   }, [reset]);
 
-  const applyManualText = () => {
-    const text = manualText.trim();
-    if (text) setManualTranscript(text);
-  };
-
-  return {
-    speech,
-    lang,
-    setLang,
-    manualText,
-    setManualText,
-    applyManualText,
-    clear,
-    busy,
-    transcript,
-    parsed,
-    items,
-    total,
-    pending,
-    readyToSave,
-    saved,
-    draft,
-    choose,
-    startChanging,
-    toggleExplain,
-    save,
-    savedVersion
-  };
+  return { speech, lang, setLang, manualText, setManualText, submitTyped, busy, catalogue, loadCatalogue, cart, dispatch, view, save, clear, savedVersion };
 }
 
 const SaleContext = createContext<ReturnType<typeof useSaleState> | null>(null);

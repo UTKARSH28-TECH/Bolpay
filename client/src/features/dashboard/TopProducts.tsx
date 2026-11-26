@@ -12,7 +12,7 @@ type Product = TodayAnalytics["topProducts"][number];
 export function TopProducts({ products, loading, searchable, action }: { products: Product[] | null; loading: boolean; searchable?: boolean; action?: ReactNode }) {
   return (
     <Card>
-      <CardHeader title="Top selling products" description="Today, ranked by quantity (ties: higher revenue first)" action={action} />
+      <CardHeader title="Top selling products" description="Today, ranked by revenue" action={action} />
       <CardBody>
         {!products ? (
           loading ? <SkeletonRows label="Loading top products..." /> : <p className="text-sm text-faint">Not available.</p>
@@ -22,11 +22,11 @@ export function TopProducts({ products, loading, searchable, action }: { product
           <DataTable
             caption="Top selling products"
             rows={products}
-            rowKey={(p) => p.productName}
+            rowKey={(p) => `${p.productName}|${p.unit ?? ""}`}
             searchText={searchable ? (p) => p.productName : undefined}
             columns={[
               { header: "Product", cell: (p) => <span className="font-semibold">{p.productName}</span> },
-              { header: "Quantity", align: "right", cell: (p) => p.quantity },
+              { header: "Quantity", align: "right", cell: (p) => (p.unit ? `${p.quantity} ${p.unit}` : p.quantity) },
               { header: "Revenue", align: "right", cell: (p) => formatINR(p.revenue) }
             ]}
           />
