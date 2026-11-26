@@ -11,7 +11,7 @@ export function parseLimit(raw) {
 }
 
 export async function getRecentTransactions({ Transaction, limit }) {
-  const docs = await Transaction.find({}, { items: 1, total: 1, confirmedAt: 1 })
+  const docs = await Transaction.find({}, { items: 1, total: 1, confirmedAt: 1, saleNumber: 1 })
     .sort({ confirmedAt: -1, _id: -1 })
     .limit(limit)
     .lean();
@@ -20,6 +20,7 @@ export async function getRecentTransactions({ Transaction, limit }) {
     id: String(doc._id),
     confirmedAt: doc.confirmedAt,
     total: doc.total,
+    ...(doc.saleNumber && { saleNumber: doc.saleNumber }),
     items: doc.items.map(({ productName, quantity, subtotal, unitLabel }) => ({ productName, quantity, subtotal, ...(unitLabel && { unitLabel }) }))
   }));
 }

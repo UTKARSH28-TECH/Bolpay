@@ -1,4 +1,5 @@
 // The bill being built. It is independent of the transcript: each finished utterance adds to it.
+import type { PaymentInput } from "../checkout/checkout.ts";
 import { addQuantities, isValidQuantity, linePaise } from "./units.ts";
 import type { CatalogueProduct, MatchKind, Mention, ParsedMeta, ParserItem } from "./types.ts";
 
@@ -16,7 +17,7 @@ export type PendingMention = Mention & { id: number };
 
 export type SaveState =
   | { status: "idle" | "saving" }
-  | { status: "saved"; transactionId: string; total: number; repeated: boolean }
+  | { status: "saved"; transactionId: string; saleNumber?: string; total: number; repeated: boolean }
   | { status: "error"; error: string; code?: string };
 
 export interface Cart {
@@ -147,16 +148,23 @@ export function billView(cart: Cart, products: CatalogueProduct[]) {
     };
   });
   const total = lines.reduce((sum, l) => sum + l.totalPaise, 0) / 100;
-  const canSave = lines.length > 0 && cart.pending.length === 0 && lines.every((l) => !l.problem) && cart.save.status !== "saving" && cart.save.status !== "saved";
+  // Stock can never go below zero, so a short line blocks the sale (the server checks again).
+  const canSave = lines.length > 0 && cart.pending.length === 0 && lines.every((l) => !l.problem && !l.stockWarning) && cart.save.status !== "saving" && cart.save.status !== "saved";
   return { lines, total, canSave };
 }
 
 /** The request body. Prices are sent only so the server can say if they have changed. */
-export function salePayload(cart: Cart, products: CatalogueProduct[]) {
+export function salePayload(
+  cart: Cart,
+  products: CatalogueProduct[],
+  paid: { discount?: { type: "amount" | "percent"; value: number }; payments: PaymentInput[] } = { payments: [] }
+) {
   const { lines } = billView(cart, products);
   return {
     idempotencyKey: cart.saleKey,
     transcript: cart.heard.join(" | ").slice(0, 500),
+    ...(paid.discount && { discount: paid.discount }),
+    payments: paid.payments,
     items: lines.map(({ line, product, quantity }) => {
       // Parser scores are kept only when its best candidate is the product on the line.
       const match = line.explain.map((e) => e.item).find((item) => item.bestCandidate?.productId === line.productId);

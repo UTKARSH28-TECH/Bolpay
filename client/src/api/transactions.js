@@ -12,6 +12,8 @@ export class SaleError extends Error {
 
 const NO_CONNECTION = "Could not connect to the server. Press save again: this bill will not be recorded twice.";
 
+const EXPLAINED = ["PRICE_CHANGED", "INVALID_ITEMS", "IDEMPOTENCY_KEY_REUSED", "INSUFFICIENT_STOCK", "PAYMENT_MISMATCH", "INVALID_DISCOUNT", "TRANSACTIONS_UNAVAILABLE"];
+
 /** Resolves with { transaction, repeated }, or throws a SaleError with a user-friendly message. */
 export async function saveTransaction(payload) {
   let res;
@@ -37,9 +39,9 @@ export async function saveTransaction(payload) {
 
   const fail = (message) => new SaleError(message, { status: res.status, code: data.code, data });
   if (res.status === 401) throw fail("Your sign-in has ended, so this sale was not saved. Sign in and record it again.");
-  if (res.status === 503) throw fail("The database is unavailable right now. Please try again shortly.");
   // These carry a message written for the shopkeeper.
-  if (data.code === "PRICE_CHANGED" || data.code === "INVALID_ITEMS" || data.code === "IDEMPOTENCY_KEY_REUSED") throw fail(data.error);
+  if (EXPLAINED.includes(data.code)) throw fail(data.error);
+  if (res.status === 503) throw fail("The database is unavailable right now. Please try again shortly.");
   if (res.status === 400) throw fail("The server rejected this sale as invalid. Please review the items.");
   throw fail("Could not save the sale. Please try again.");
 }

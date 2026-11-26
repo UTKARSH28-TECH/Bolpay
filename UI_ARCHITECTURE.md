@@ -23,6 +23,7 @@ New code is TypeScript (`strict`). The NLP pipeline, speech hook and older helpe
 | `nlp/` | Speech text parser (extended in Phase 4) |
 | `voice/` | Shop matching, unit rules, the bill |
 | `scan/` | Camera, duplicate suppression, barcode lookup flow |
+| `checkout/` | Discount and payment arithmetic, UPI link and QR, customer screen channel |
 | `speech/`, `api/`, `analytics/` | Speech hook, API calls, formatting |
 | `test/` | Component tests |
 
@@ -35,6 +36,8 @@ New code is TypeScript (`strict`). The NLP pipeline, speech hook and older helpe
 | `/analytics` | Today's analytics | Works (today only) |
 | `/settings` | Shop profile and account | Works |
 | `/scan` | Scan & Sell | Works (real camera untested) |
+| `/receipts/:id` | Printable receipt, without the app frame | Works (printing untested) |
+| `/display` | Customer screen, second window of the same browser | Works |
 | `/inventory`, `/inventory/new`, `/inventory/:id`, `/inventory/:id/edit` | Products and stock | Works (add and edit: owner) |
 | `/login`, `/register` | Sign in, create account | Signed-out only |
 | `/onboarding` | Shop setup | Signed in, no shop yet |

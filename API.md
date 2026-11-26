@@ -16,7 +16,8 @@ All paths are under `/api`. JSON in and out. Responses include `success`; failur
 | `GET /shop/me` | session | My shop |
 | `PUT /shop/me` | session, owner | Create or replace my shop's details |
 | `GET /transactions?limit=1..50` | session, shop | Latest sales of my shop |
-| `POST /transactions` | session, shop | Save a sale (server-priced) |
+| `POST /transactions` | session, shop | Checkout: save a sale and deduct stock |
+| `GET /transactions/:id` | session, shop | One sale of my shop, for its receipt |
 | `GET /products/catalogue` | session, shop | Active products for Voice POS |
 | `GET /products/lookup?barcode=` | session, shop | Products carrying a barcode |
 | `GET /analytics/today` | session, shop | Today's figures for my shop |
@@ -55,6 +56,21 @@ No endpoint takes a shop or user id.
 ```
 
 Only `name` (2–80) and `category` are required. Categories: `kirana`, `snacks_tea`, `bakery`, `pharmacy`, `stationery`, `electronics`, `clothing`, `other`. Language `en` or `hi`; currency `INR`.
+
+## Checkout
+
+`POST /transactions` also takes `discount` (optional: `{ "type": "amount" | "percent", "value" }`) and `payments` (required: `[{ "method": "cash" | "upi" | "card", "amount", "reference"?, "received"? }]`, each method once; UPI needs `received: true`). Payments must equal the subtotal less the discount.
+
+| Answer | Meaning |
+|---|---|
+| 201 / 200 with `repeated` | Saved / this checkout was already saved |
+| 409 `INSUFFICIENT_STOCK` | `items`: name, requested, available |
+| 409 `PAYMENT_MISMATCH` | `payable` is the correct amount |
+| 409 `PRICE_CHANGED`, `IDEMPOTENCY_KEY_REUSED` | As before |
+| 400 `INVALID_ITEMS`, `INVALID_DISCOUNT` | Nothing saved |
+| 503 `TRANSACTIONS_UNAVAILABLE` | MongoDB is not a replica set |
+
+`PUT /shop/me` also accepts `upiId` and `upiName`; when not sent they are kept.
 
 ## Sales
 

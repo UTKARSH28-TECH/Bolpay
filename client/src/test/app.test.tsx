@@ -187,7 +187,9 @@ describe("building a bill", () => {
     expect(card.getByText("Sounds similar, but is not an exact name or alias.")).toBeTruthy();
     await press("Add to bill");
     expect(quantityOf("Samosa")).toBe("3");
-    expect(screen.getByText(/More than in stock. Recorded stock: 2 piece./)).toBeTruthy();
+    expect(screen.getByText(/Not enough stock. Recorded stock: 2 piece./)).toBeTruthy();
+    expect(saveButton().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Quantity of Samosa"), { target: { value: "2" } });
     expect(saveButton().disabled).toBe(false);
   });
 

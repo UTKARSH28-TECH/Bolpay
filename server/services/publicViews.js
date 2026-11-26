@@ -16,6 +16,8 @@ export const publicShop = (shop) =>
           state: shop.address?.state ?? "",
           pincode: shop.address?.pincode ?? ""
         },
+        upiId: shop.upiId ?? "",
+        upiName: shop.upiName ?? "",
         language: shop.language,
         currency: shop.currency,
         timezone: shop.timezone

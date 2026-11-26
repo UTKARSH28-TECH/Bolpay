@@ -44,12 +44,18 @@ describe("sales [real MongoDB]", { skip: uri ? false : "MONGODB_TEST_URI not set
   const addProduct = async (who, over) => {
     const res = await who.post("/api/products", { unit: "packet", sellingPrice: 10, stock: 20, ...over });
     assert.equal(res.status, 201, JSON.stringify(res.body));
+    prices.set(res.body.product.id, res.body.product.sellingPrice);
     return res.body.product;
   };
 
   let keys = 0;
   const line = (p, quantity = 1, over = {}) => ({ productId: p.id, quantity, unit: p.unit, ...over });
-  const bill = (items, key = `bill-key-${++keys}`) => ({ idempotencyKey: key, items });
+  const prices = new Map(); // product id -> selling price when it was created
+  const cash = (items) => {
+    const total = items.reduce((sum, i) => sum + Math.round(Math.round(i.quantity * 1000) * Math.round((i.expectedUnitPrice ?? prices.get(i.productId) ?? 1) * 100) / 1000), 0);
+    return [{ method: "cash", amount: total / 100 }];
+  };
+  const bill = (items, key = `bill-key-${++keys}`) => ({ idempotencyKey: key, items, payments: cash(items) });
   const sell = (who, body) => who.post("/api/transactions", body);
   const count = () => Transaction.countDocuments();
 
@@ -75,22 +81,19 @@ describe("sales [real MongoDB]", { skip: uri ? false : "MONGODB_TEST_URI not set
     sugar = await addProduct(a, { name: "Sugar", unit: "kg", sellingPrice: 45.5, stock: 3 });
   });
 
-  test("the stored sale uses database prices and exact amounts; stock is not touched", async () => {
+  test("the stored sale uses database prices and exact amounts, and deducts stock", async () => {
     const res = await sell(a, bill([line(parle, 3, { unitPrice: 0.5 }), line(sugar, 0.25)]));
     assert.equal(res.status, 201);
     assert.equal(res.body.transaction.total, 41.38); // 30 + 11.375 rounded half up
     const stored = await Transaction.findOne({}).lean();
     assert.equal(stored.totalPaise, 4138);
-    assert.equal(stored.schemaVersion, 2);
+    assert.equal(stored.schemaVersion, 3);
     assert.deepEqual(stored.items.map((i) => [i.quantityMilli, i.unitPricePaise, i.subtotalPaise, i.unitLabel]), [
       [3000, 1000, 3000, "packet"],
       [250, 4550, 1138, "kg"]
     ]);
-    assert.equal((await a.get(`/api/products/${parle.id}`)).body.product.stock, 20);
-  });
-
-  test("selling more than the recorded stock is allowed (it only warns on screen)", async () => {
-    assert.equal((await sell(a, bill([line(sugar, 10)]))).status, 201);
+    assert.equal((await a.get(`/api/products/${parle.id}`)).body.product.stock, 17);
+    assert.equal((await a.get(`/api/products/${sugar.id}`)).body.product.stock, 2.75);
   });
 
   test("deleted, inactive and other-shop products cannot be sold", async () => {
@@ -115,7 +118,7 @@ describe("sales [real MongoDB]", { skip: uri ? false : "MONGODB_TEST_URI not set
     assert.equal(refused.status, 409);
     assert.equal(refused.body.items[0].unitPrice, 12);
     assert.equal(await count(), 0);
-    const confirmed = await sell(a, { ...body, items: [line(parle, 2, { expectedUnitPrice: 12 })] });
+    const confirmed = await sell(a, { ...body, items: [line(parle, 2, { expectedUnitPrice: 12 })], payments: [{ method: "cash", amount: 24 }] });
     assert.equal(confirmed.status, 201, "the same key can be used: nothing was saved under it");
     assert.equal(confirmed.body.transaction.total, 24);
   });

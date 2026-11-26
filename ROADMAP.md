@@ -13,7 +13,8 @@ Each phase starts only after approval, and ends with passing tests, updated docs
 | 3 | Product catalogue and inventory | Done |
 | 4 | Voice POS and real products | Done; real speech not yet tested |
 | 5 | Barcode scanner | Done (26 Nov 2026); automated and simulated checks only, real camera not yet tested |
-| 6–11 | See below | Not started |
+| 6 | Checkout and stock integrity | Done (26 Nov 2026); no real payment or printer tested |
+| 7–11 | See below | Not started |
 
 ## Decisions to make early
 
@@ -90,6 +91,8 @@ Delivered: see [BARCODE_SCANNER.md](BARCODE_SCANNER.md). **Not built:** inventor
 - Discounts, configurable tax, cash, UPI, split payments, receipts.
 - Amount-specific UPI QR and a separate customer-facing screen.
 - Payment states that keep "QR shown", "marked received by shopkeeper" and "verified by gateway" distinct.
+
+Delivered: see [PHASE6_REPORT.md](PHASE6_REPORT.md), including stock deduction. **Deferred:** GST and tax (not scheduled).
 
 **Depends on:** Phase 4. **Note:** a plain UPI QR cannot confirm payment. Real verification needs a payment gateway account and a public webhook URL; without one, build the interface and label payments as manually confirmed. Credit (khata) as a payment method is added in Phase 8.
 

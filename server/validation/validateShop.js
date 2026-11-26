@@ -45,7 +45,16 @@ export function validateShop(body) {
     errors.timezone = "Unknown time zone.";
   }
 
+  // Left unchanged when not sent, so an older screen cannot erase them.
+  const upi = {};
+  if (source.upiId !== undefined) {
+    upi.upiId = optional(source.upiId, "upiId", 100);
+    if (upi.upiId && !/^[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9.-]{1,34}$/.test(upi.upiId)) errors.upiId = "A UPI ID looks like name@bank.";
+  }
+  if (source.upiName !== undefined) upi.upiName = optional(source.upiName, "upiName", 50);
+
   const value = {
+    ...upi,
     name,
     category: source.category,
     phone,

@@ -45,7 +45,7 @@ Mark each: ✔ works · ✘ fails (note what happened) · – not available.
 | Scan several different products in a row | |
 | Scan a product already in the bill: same line grows | |
 | Low-stock product: stock is shown | |
-| More than in stock: warning | |
+| More than in stock: warning, and the sale cannot be saved | |
 | kg product: asks how much | |
 | Tilted about 20°, and held vertical (vertical is expected to fail) | |
 | Small, glossy, crumpled and dim-light barcodes | |
@@ -77,7 +77,7 @@ Mark each: ✔ works · ✘ fails (note what happened) · – not available.
 | Edit a quantity; remove a line | |
 | Confirm & Save Sale | |
 | Dashboard: recent transactions and totals include it | |
-| Inventory: stock is unchanged (expected) | |
+| Inventory: stock went down by the quantities sold | |
 
 ## F. Devices tried
 | Device and browser | Date | Notes |

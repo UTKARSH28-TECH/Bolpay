@@ -1,12 +1,5 @@
 // Turns a validated request into a sale record, using the shop's own products for every price and rule.
-import { createHash } from "node:crypto";
 import { convertQuantity, fromMilli, fromPaise, linePaise, toMilli, toPaise, unitLabel } from "./units.js";
-
-/** Identifies what was sold (not at what price), to tell a retry from a different bill. */
-export const requestHash = (lines) =>
-  createHash("sha256")
-    .update(JSON.stringify(lines.map((l) => [l.productId, toMilli(l.quantity, l.unit), l.unit])))
-    .digest("hex");
 
 /**
  * Returns { sale } or { problems: [{ index, productId, error }] } or { priceChanges: [...] }.

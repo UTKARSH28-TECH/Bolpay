@@ -26,7 +26,7 @@ Related: [PRODUCT_MODEL.md](PRODUCT_MODEL.md), [API.md](API.md)
 - Stock can never go below zero. There is no override.
 - Stock changes only through these. `PUT /products/:id` refuses a `stock` field.
 - Only the shop owner may adjust. Deleted products cannot be adjusted.
-- Sales do **not** change stock yet (planned for Phase 6). Voice POS warns when a bill exceeds the recorded stock.
+- A finalized sale deducts stock in the same transaction as the sale, as a `sale` movement ([PHASE6_REPORT.md](PHASE6_REPORT.md)). A sale that would take stock below zero is refused.
 
 ## Stock movement history (`stockmovements`)
 
@@ -47,7 +47,7 @@ Until it is copied, the inventory overview already shows the new stock.
 
 **Retries:** the screen sends a `requestId`. Re-sending the same change, for example after a lost connection, is answered with the original record and `repeated: true`. The id changes when the entry is edited.
 
-A single-node replica set would allow real transactions; it is still recommended before sales start reducing stock (Phase 4 onwards).
+Since Phase 6 MongoDB runs as a single-node replica set. Checkout uses real transactions; manual adjustments keep the method above.
 
 ## Stock status
 

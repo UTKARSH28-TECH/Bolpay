@@ -22,6 +22,9 @@ export interface ShopDetails {
   phone: string;
   email: string;
   address: Address;
+  /** For the payment QR code; set in Settings. */
+  upiId?: string;
+  upiName?: string;
   language: "en" | "hi";
   currency: string;
   timezone: string;

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-export const MOVEMENT_TYPES = ["initial", "stock_in", "stock_out", "correction", "count"];
+export const MOVEMENT_TYPES = ["initial", "stock_in", "stock_out", "correction", "count", "sale"];
 
 // The stock history. Append-only: the API has no way to change or delete a record.
 const movementSchema = new mongoose.Schema(
@@ -18,6 +18,7 @@ const movementSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     userName: { type: String, required: true },
     requestId: { type: String, default: null }, // lets a retried request be recognised
+    saleId: { type: mongoose.Schema.Types.ObjectId, ref: "Transaction" }, // type "sale" only
     seq: { type: Number, required: true }, // product revision after this change
     createdAt: { type: Date, required: true }
   },

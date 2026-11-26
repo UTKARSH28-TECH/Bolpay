@@ -17,6 +17,9 @@ const shopSchema = new mongoose.Schema(
       state: { type: String, default: "" },
       pincode: { type: String, default: "" }
     },
+    // Where customers pay by UPI. Used only to draw the payment QR code.
+    upiId: { type: String, default: "" },
+    upiName: { type: String, default: "" },
     currency: { type: String, enum: ["INR"], default: "INR" },
     timezone: { type: String, default: "Asia/Kolkata" },
     // Business preference: default language for voice input and (later) the interface.

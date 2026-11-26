@@ -50,6 +50,7 @@ function ShopProfileCard() {
           <ShopFields section="basics" value={shop} onChange={setShop} errors={errors} disabled={readOnly} />
           <ShopFields section="contact" value={shop} onChange={setShop} errors={errors} disabled={readOnly} />
           <ShopFields section="address" value={shop} onChange={setShop} errors={errors} disabled={readOnly} />
+          <ShopFields section="payments" value={shop} onChange={setShop} errors={errors} disabled={readOnly} />
           {failure && <ErrorState message={failure} />}
           {!readOnly && (
             <Button type="submit" loading={busy} icon={<Save className="size-4" aria-hidden />}>
@@ -130,7 +131,6 @@ export default function SettingsPage() {
             </CardBody>
           </Card>
           <PasswordCard />
-          <p className="text-xs text-faint">UPI and payment settings arrive in Phase 6; stock settings in Phase 3.</p>
         </div>
       </div>
     </>

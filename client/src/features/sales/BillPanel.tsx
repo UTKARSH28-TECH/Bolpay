@@ -1,21 +1,25 @@
 // The editable bill. Nothing is saved until the shopkeeper presses Confirm & Save Sale.
 import { motion } from "framer-motion";
-import { AlertTriangle, CheckCircle2, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Plus, Printer, ShoppingCart, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import { formatINR } from "../../analytics/helpers.js";
-import { Button } from "../../components/ui/Button.tsx";
+import { Button, ButtonLink } from "../../components/ui/Button.tsx";
 import { Card, CardBody, CardHeader } from "../../components/ui/Card.tsx";
 import { ConfirmDialog } from "../../components/ui/Dialog.tsx";
 import { TextInput } from "../../components/ui/Form.tsx";
-import { EmptyState, ErrorState } from "../../components/ui/States.tsx";
+import { EmptyState } from "../../components/ui/States.tsx";
 import type { BillLine } from "../../voice/cart.ts";
 import type { CatalogueProduct } from "../../voice/types.ts";
+import { useAccount } from "../auth/AuthProvider.tsx";
+import { CheckoutPanel } from "./CheckoutPanel.tsx";
 import { ExplainPanel } from "./ExplainPanel.tsx";
 import { ProductPicker } from "./ProductPicker.tsx";
 import { useSaleSession } from "./SaleSession.tsx";
 
 function Line({ entry, locked }: { entry: BillLine; locked: boolean }) {
   const { dispatch } = useSaleSession();
+  const { user } = useAccount();
   const [explaining, setExplaining] = useState(false);
   const { line, product, totalPaise, problem, stockWarning } = entry;
   const name = product?.name ?? "Unavailable product";
@@ -60,7 +64,16 @@ function Line({ entry, locked }: { entry: BillLine; locked: boolean }) {
       {stockWarning && (
         <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-warning">
           <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
-          More than in stock. {stockWarning}
+          <span>
+            Not enough stock. {stockWarning}{" "}
+            {user.role === "owner" ? (
+              <Link to={`/inventory/${line.productId}`} className="underline">
+                Correct the stock
+              </Link>
+            ) : (
+              "Ask the owner to correct it."
+            )}
+          </span>
         </p>
       )}
       {explain && (
@@ -76,7 +89,7 @@ function Line({ entry, locked }: { entry: BillLine; locked: boolean }) {
 }
 
 export function BillPanel({ products }: { products: CatalogueProduct[] }) {
-  const { cart, view, dispatch, save, clear, busy } = useSaleSession();
+  const { cart, view, dispatch, clear } = useSaleSession();
   const [adding, setAdding] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const state = cart.save;
@@ -130,26 +143,11 @@ export function BillPanel({ products }: { products: CatalogueProduct[] }) {
             </Button>
           ))}
 
-        {view.lines.length > 0 && (
-          <div className="mt-3 flex items-baseline justify-between rounded-xl bg-nav px-4 py-3 text-nav-ink">
-            <span className="text-sm font-semibold">Subtotal</span>
-            <span className="text-2xl font-extrabold tabular-nums">{formatINR(saved ? state.total : view.total)}</span>
-          </div>
-        )}
-
-        {view.lines.length > 0 && !saved && (
-          <div className="mt-3">
-            <Button size="lg" className="w-full" onClick={save} disabled={!view.canSave || busy} loading={state.status === "saving"}>
-              {state.status === "saving" ? "Saving..." : "Confirm & Save Sale"}
-            </Button>
-            {cart.pending.length > 0 && <p className="mt-2 text-xs text-muted">Resolve or dismiss every item under review first.</p>}
-            {state.status === "error" && <ErrorState message={state.error} className="mt-2" />}
-            {state.status === "error" && state.code === "IDEMPOTENCY_KEY_REUSED" && (
-              <Button size="sm" className="mt-2" onClick={clear}>
-                Start a new bill
-              </Button>
-            )}
-          </div>
+        {view.lines.length > 0 && !saved && <CheckoutPanel />}
+        {state.status === "error" && state.code === "IDEMPOTENCY_KEY_REUSED" && (
+          <Button size="sm" className="mt-2" onClick={clear}>
+            Start a new bill
+          </Button>
         )}
 
         {state.status === "saved" && (
@@ -157,16 +155,24 @@ export function BillPanel({ products }: { products: CatalogueProduct[] }) {
             <p className="flex items-center gap-2 font-extrabold">
               <CheckCircle2 className="size-5" aria-hidden /> {state.repeated ? "This bill had already been saved" : "Sale saved successfully"}
             </p>
-            <p className="mt-2 text-xs">Transaction ID</p>
-            <p className="break-all font-mono text-xs">{state.transactionId}</p>
-            <Button size="sm" className="mt-3" onClick={clear} icon={<Plus className="size-4" aria-hidden />}>
-              New Sale
-            </Button>
+            <p className="mt-2 flex items-baseline justify-between">
+              <span className="text-sm font-semibold">{state.saleNumber ?? "Sale"}</span>
+              <span className="text-2xl font-extrabold tabular-nums">{formatINR(state.total)}</span>
+            </p>
+            <p className="text-xs">Stock has been updated.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" onClick={clear} icon={<Plus className="size-4" aria-hidden />}>
+                New Sale
+              </Button>
+              <ButtonLink size="sm" variant="secondary" to={`/receipts/${state.transactionId}`} icon={<Printer className="size-4" aria-hidden />}>
+                View receipt
+              </ButtonLink>
+            </div>
           </motion.div>
         )}
 
         <p className="mt-3 text-xs text-faint">
-          {saved ? "" : "Nothing is saved until you press Confirm & Save Sale. The server confirms prices when saving. "}Sales do not reduce stock yet.
+          {saved ? "" : "Nothing is saved until you press Confirm & Save Sale. Saving checks prices and stock, then deducts the stock."}
         </p>
       </CardBody>
 

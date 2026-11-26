@@ -1,5 +1,5 @@
 import { MotionConfig } from "framer-motion";
-import { lazy } from "react";
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
 import { AppShell } from "./components/layout/AppShell.tsx";
 import { ToastProvider } from "./components/ui/Toast.tsx";
@@ -21,6 +21,8 @@ const InventoryPage = lazy(() => import("./pages/InventoryPage.tsx"));
 const ProductFormPage = lazy(() => import("./pages/ProductFormPage.tsx"));
 const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage.tsx"));
 const ScanPage = lazy(() => import("./pages/ScanPage.tsx"));
+const ReceiptPage = lazy(() => import("./pages/ReceiptPage.tsx"));
+const CustomerDisplayPage = lazy(() => import("./pages/CustomerDisplayPage.tsx"));
 
 /** Needs a router around it (see main.tsx). */
 export default function App() {
@@ -40,6 +42,9 @@ export default function App() {
               </Route>
 
               <Route element={<RequireShop />}>
+                {/* Without the application frame: for printing and for the customer. */}
+                <Route path="receipts/:saleId" element={<Suspense fallback={null}><ReceiptPage /></Suspense>} />
+                <Route path="display" element={<Suspense fallback={null}><CustomerDisplayPage /></Suspense>} />
                 <Route element={<AppShell />}>
                   <Route index element={<DashboardPage />} />
                   <Route path="pos" element={<VoicePosPage />} />

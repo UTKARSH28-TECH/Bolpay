@@ -9,12 +9,14 @@ import { createProductsRouter } from "./routes/products.js";
 import { createTransactionsRouter } from "./routes/transactions.js";
 import { createAnalyticsRouter } from "./routes/analytics.js";
 import { DEFAULT_TIME_ZONE } from "./services/businessDay.js";
+import { Counter } from "./models/Counter.js";
+import { StockMovement } from "./models/StockMovement.js";
 
 /**
  * `models` is { User, Shop, Session } plus { Product, StockMovement } for the inventory APIs. Tests of the transaction routes may pass `authenticate` instead.
  * One of the two is mandatory: there is no way to build the app with unprotected data routes.
  */
-export function createApp({ Transaction, Product, isDbConnected, timeZone = DEFAULT_TIME_ZONE, models, authenticate, config = loadConfig({}) }) {
+export function createApp({ Transaction, Product, isDbConnected, timeZone = DEFAULT_TIME_ZONE, models, authenticate, checkout, config = loadConfig({}) }) {
   const requireUser = authenticate ?? (models && createAuthenticate({ ...models, isDbConnected, config }));
   if (!requireUser) throw new Error("createApp needs the account models (or an authenticate middleware).");
 
@@ -38,7 +40,15 @@ export function createApp({ Transaction, Product, isDbConnected, timeZone = DEFA
     app.use("/api/products", requireUser, requireShop, createProductsRouter(models));
     app.use("/api/inventory", requireUser, requireShop, createInventoryRouter(models));
   }
-  app.use("/api/transactions", requireUser, requireShop, createTransactionsRouter({ Transaction, Product: Product ?? models?.Product, isDbConnected, timeZone }));
+  app.use("/api/transactions", requireUser, requireShop, createTransactionsRouter({
+    Transaction,
+    Product: Product ?? models?.Product,
+    StockMovement: models?.StockMovement ?? StockMovement,
+    Counter,
+    isDbConnected,
+    timeZone,
+    ...checkout // tests may replace the models or the transaction runner
+  }));
   app.use("/api/analytics", requireUser, requireShop, createAnalyticsRouter({ Transaction, isDbConnected, timeZone }));
 
   app.use((req, res) => res.status(404).json({ success: false, error: "Not found." }));

@@ -62,7 +62,7 @@ While a question is open, further camera reads are ignored. Registration uses th
 
 **Duplicates:** a code counts again only after it has been out of view for **1.5 seconds** (`SCAN_COOLDOWN_MS`). Holding a packet still never adds it twice. A different barcode is accepted at once. One lookup per code runs at a time. Typed entry is not subject to the delay.
 
-**Stock:** scanning never changes or reserves stock. Exceeding the recorded stock warns. Saving a sale does not reduce stock either (planned for Phase 6).
+**Stock:** scanning never changes or reserves stock. Exceeding the recorded stock warns and blocks checkout; stock is deducted when the sale is finalized.
 
 ## Limitations
 - A bill holds at most 50 lines (checked when saving).

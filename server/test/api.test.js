@@ -7,14 +7,15 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createApp } from "../app.js";
 import { testAuth } from "./helpers/testAuth.js";
-import { productId, saleStubs } from "./helpers/saleStubs.js";
+import { PRODUCTS, productId, saleStubs } from "./helpers/saleStubs.js";
+import { convertQuantity, linePaise } from "../services/units.js";
 import { connectDatabase } from "../config/database.js";
 
-const { saved, Transaction, Product } = saleStubs();
+const { saved, Transaction, Product, checkout } = saleStubs();
 
 let server, base, dbUp = true;
 before(async () => {
-  const app = createApp({ Transaction, Product, isDbConnected: () => dbUp, authenticate: testAuth });
+  const app = createApp({ Transaction, Product, isDbConnected: () => dbUp, authenticate: testAuth, checkout });
   server = app.listen(0);
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -24,7 +25,16 @@ const post = (body) =>
   fetch(`${base}/api/transactions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 let keys = 0;
-const sale = (items, over = {}) => ({ idempotencyKey: `test-key-${++keys}`, transcript: "test", items, ...over });
+/** Cash for exactly what the lines come to (any amount when a line is invalid and refused first). */
+const cashFor = (items) => {
+  const paise = items.reduce((sum, i) => {
+    const product = Object.values(PRODUCTS).find((p) => String(p._id) === i.productId);
+    const milli = product && convertQuantity(i.quantity, i.unit, product.unit);
+    return sum + (milli > 0 ? linePaise(milli, product.sellingPricePaise) : 0);
+  }, 0);
+  return [{ method: "cash", amount: (paise || 100) / 100 }];
+};
+const sale = (items, over = {}) => ({ idempotencyKey: `test-key-${++keys}`, transcript: "test", items, payments: cashFor(items), ...over });
 const item = (key = "tea", over = {}) => ({ productId: productId(key), quantity: 1, unit: key === "parle" ? "packet" : "piece", ...over });
 
 test("prices and totals come from the products, not the request", async () => {
@@ -102,7 +112,7 @@ test("the same key returns the first sale; a different bill under it is refused"
   const json = await again.json();
   assert.equal(json.repeated, true);
   assert.equal(json.transaction._id, (await first.json()).transaction._id);
-  const different = await post({ ...body, items: [item("tea", { quantity: 4 })] });
+  const different = await post({ ...body, items: [item("tea", { quantity: 4 })], payments: [{ method: "cash", amount: 40 }] });
   assert.equal(different.status, 409);
   assert.equal((await different.json()).code, "IDEMPOTENCY_KEY_REUSED");
   assert.equal(saved.length, count);

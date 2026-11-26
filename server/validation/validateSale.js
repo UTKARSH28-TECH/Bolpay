@@ -1,11 +1,53 @@
 // Shape of a sale request. The browser says WHICH products and HOW MUCH; it never sets a price.
 // Prices, totals and product rules are applied by services/saleBuilder.js.
 import mongoose from "mongoose";
-import { toMilli, UNITS } from "../services/units.js";
+import { toMilli, toPaise, UNITS } from "../services/units.js";
 
 export const SAVEABLE_DECISIONS = ["accept", "confirmed"];
 export const MAX_ITEMS = 50;
 const MAX_TRANSCRIPT = 500;
+export const PAYMENT_METHODS = ["cash", "upi", "card"];
+const MAX_REFERENCE = 40;
+
+/** { type, valueHundredths }, or null for no discount. Problems are added to `errors`. */
+function readDiscount(raw, errors) {
+  if (raw === undefined || raw === null) return null;
+  const { type, value } = typeof raw === "object" ? raw : {};
+  if (type !== "amount" && type !== "percent") {
+    errors.push('discount.type must be "amount" or "percent".');
+    return null;
+  }
+  const hundredths = toPaise(value); // two decimals at most, for rupees and for percent
+  if (hundredths === null || (type === "percent" && value >= 100)) {
+    errors.push(type === "percent" ? "discount.value must be from 0 to below 100, with 2 decimals at most." : "discount.value must be 0 or more, with 2 decimals at most.");
+    return null;
+  }
+  return hundredths === 0 ? null : { type, valueHundredths: hundredths };
+}
+
+function readPayments(raw, errors) {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > PAYMENT_METHODS.length) {
+    errors.push("payments must list how the bill was paid.");
+    return [];
+  }
+  const payments = [];
+  raw.forEach((entry, i) => {
+    const at = `payments[${i}]`;
+    const { method, amount, reference = "", received } = entry && typeof entry === "object" ? entry : {};
+    if (!PAYMENT_METHODS.includes(method)) return errors.push(`${at}.method must be cash, upi or card.`);
+    if (payments.some((p) => p.method === method)) return errors.push(`${at}: ${method} is listed twice.`);
+    const amountPaise = toPaise(amount);
+    if (!(amountPaise > 0)) return errors.push(`${at}.amount must be above 0 with 2 decimals at most.`);
+    if (typeof reference !== "string" || reference.trim().length > MAX_REFERENCE) {
+      return errors.push(`${at}.reference must be up to ${MAX_REFERENCE} characters.`);
+    }
+    // A UPI payment is never assumed: the shopkeeper has to say the money arrived.
+    if (method === "upi" && received !== true) return errors.push(`${at}: mark the UPI payment as received first.`);
+    payments.push({ method, amountPaise, reference: reference.trim() });
+  });
+  return payments;
+}
+
 const SCORES = ["levenshteinScore", "tfidfScore", "combinedScore"];
 
 const isOptionalScore = (v) => v === undefined || v === null || (typeof v === "number" && v >= 0 && v <= 1 + 1e-6);
@@ -61,6 +103,9 @@ export function validateSale(body) {
     });
   });
 
+  const discount = readDiscount(body.discount, errors);
+  const payments = readPayments(body.payments, errors);
+
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, sale: { idempotencyKey, transcript: transcript.trim(), lines } };
+  return { ok: true, sale: { idempotencyKey, transcript: transcript.trim(), lines, discount, payments } };
 }

@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { getCatalogue } from "../../api/products.ts";
 import { saveTransaction } from "../../api/transactions.js";
+import { checkoutView, emptyCheckout, type CheckoutState } from "../../checkout/checkout.ts";
+import { openCustomerChannel, type CustomerView } from "../../checkout/customerChannel.ts";
 import { useToast } from "../../components/ui/Toast.tsx";
 import { useSpeechRecognition } from "../../speech/useSpeechRecognition.js";
 import { billView, cartReducer, emptyCart, salePayload } from "../../voice/cart.ts";
@@ -15,7 +17,7 @@ export interface Catalogue {
   products: CatalogueProduct[] | null;
 }
 
-function useSaleState(defaultLang: string) {
+function useSaleState(defaultLang: string, shopId: string) {
   const [lang, setLang] = useState(defaultLang);
   // Follow the shop preference when it is changed in Settings.
   const [preferred, setPreferred] = useState(defaultLang);
@@ -82,14 +84,50 @@ function useSaleState(defaultLang: string) {
 
   const view = useMemo(() => billView(cart, products ?? []), [cart, products]);
 
+  // Discount and payment choices belong to one bill and start afresh with the next.
+  const [chosen, setChosen] = useState<{ key: string; state: CheckoutState }>({ key: cart.saleKey, state: emptyCheckout() });
+  const checkout = chosen.key === cart.saleKey ? chosen.state : emptyCheckout();
+  const setCheckout = (change: Partial<CheckoutState>) =>
+    setChosen((c) => ({ key: cart.saleKey, state: { ...(c.key === cart.saleKey ? c.state : emptyCheckout()), ...change } }));
+  const totals = checkoutView(Math.round(view.total * 100), checkout);
+
+  // What the customer screen shows.
+  const customer: CustomerView = {
+    shopId,
+    items: view.lines.flatMap((l) => (l.product && l.quantity !== null ? [{ name: l.product.name, quantity: l.quantity, unitLabel: l.product.unitLabel, amountPaise: l.totalPaise }] : [])),
+    subtotalPaise: Math.round(view.total * 100),
+    discountPaise: totals.discountPaise,
+    payablePaise: cart.save.status === "saved" ? Math.round(cart.save.total * 100) : totals.payablePaise,
+    upiPaise: totals.upiPaise,
+    status: view.lines.length === 0 ? "empty" : cart.save.status === "saved" ? "paid" : cart.save.status === "saving" ? "saving" : "billing"
+  };
+  const shown = useRef(customer);
+  shown.current = customer;
+  const channel = useRef<BroadcastChannel | null>(null);
+  useEffect(() => {
+    const opened = openCustomerChannel();
+    if (!opened) return;
+    channel.current = opened;
+    opened.onmessage = ({ data }) => data?.type === "hello" && opened.postMessage({ type: "bill", view: shown.current });
+    return () => {
+      opened.postMessage({ type: "bill", view: { ...shown.current, items: [], status: "empty" } }); // signing out clears it
+      opened.close();
+      channel.current = null;
+    };
+  }, []);
+  const snapshot = JSON.stringify(customer);
+  useEffect(() => {
+    channel.current?.postMessage({ type: "bill", view: shown.current });
+  }, [snapshot]);
+
   const saving = useRef(false); // blocks a second click before the button re-renders as disabled
   async function save() {
-    if (!view.canSave || busy || saving.current) return;
+    if (!view.canSave || totals.discountProblem || totals.paymentProblem || busy || saving.current) return;
     saving.current = true;
     dispatch({ type: "save", save: { status: "saving" } });
     try {
-      const { transaction, repeated } = await saveTransaction(salePayload(cart, products ?? []));
-      dispatch({ type: "save", save: { status: "saved", transactionId: transaction._id, total: transaction.total, repeated } });
+      const { transaction, repeated } = await saveTransaction(salePayload(cart, products ?? [], { discount: totals.discount, payments: totals.payments }));
+      dispatch({ type: "save", save: { status: "saved", transactionId: transaction._id, saleNumber: transaction.saleNumber, total: transaction.total, repeated } });
       setSavedVersion((v) => v + 1);
       toast("success", repeated ? "This bill had already been saved." : "Sale saved.");
       loadCatalogue();
@@ -97,8 +135,8 @@ function useSaleState(defaultLang: string) {
       const { message, code } = e as Error & { code?: string };
       dispatch({ type: "save", save: { status: "error", error: message, code } });
       toast("error", message);
-      // Prices or products changed on the server: show the current ones. The bill and its key are kept.
-      if (code === "PRICE_CHANGED" || code === "INVALID_ITEMS") loadCatalogue();
+      // Prices, products or stock changed on the server: show the current ones. The bill and its key are kept.
+      if (["PRICE_CHANGED", "INVALID_ITEMS", "INSUFFICIENT_STOCK", "PAYMENT_MISMATCH"].includes(code ?? "")) loadCatalogue();
     } finally {
       saving.current = false;
     }
@@ -111,13 +149,13 @@ function useSaleState(defaultLang: string) {
     dispatch({ type: "clear" });
   }, [reset]);
 
-  return { speech, lang, setLang, manualText, setManualText, submitTyped, busy, catalogue, loadCatalogue, upsertProduct, cart, dispatch, view, save, clear, savedVersion };
+  return { checkout, setCheckout, totals, speech, lang, setLang, manualText, setManualText, submitTyped, busy, catalogue, loadCatalogue, upsertProduct, cart, dispatch, view, save, clear, savedVersion };
 }
 
 const SaleContext = createContext<ReturnType<typeof useSaleState> | null>(null);
 
-export function SaleSessionProvider({ children, defaultLang = "en-IN" }: { children: ReactNode; defaultLang?: string }) {
-  return <SaleContext.Provider value={useSaleState(defaultLang)}>{children}</SaleContext.Provider>;
+export function SaleSessionProvider({ children, defaultLang = "en-IN", shopId = "" }: { children: ReactNode; defaultLang?: string; shopId?: string }) {
+  return <SaleContext.Provider value={useSaleState(defaultLang, shopId)}>{children}</SaleContext.Provider>;
 }
 
 export function useSaleSession() {

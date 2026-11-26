@@ -403,10 +403,16 @@ describe("products and inventory [real MongoDB]", { skip: uri ? false : "MONGODB
     assert.equal((await history(a)).length, 1);
   });
 
-  test("saving a sale does not change stock in this phase", async () => {
+  test("a finalized sale deducts stock and shows in the stock history", async () => {
     const p = await create(a);
-    const sale = { idempotencyKey: "stock-check-1", transcript: "do parle ji", items: [{ productId: p.id, quantity: 2, unit: "packet" }] };
+    const sale = {
+      idempotencyKey: "stock-check-1",
+      transcript: "do parle ji",
+      items: [{ productId: p.id, quantity: 2, unit: "packet" }],
+      payments: [{ method: "cash", amount: p.sellingPrice * 2 }]
+    };
     assert.equal((await a.post("/api/transactions", sale)).status, 201);
-    assert.equal((await a.get(`/api/products/${p.id}`)).body.product.stock, 20);
+    assert.equal((await a.get(`/api/products/${p.id}`)).body.product.stock, 18);
+    assert.equal((await a.get(`/api/inventory/history?productId=${p.id}`)).body.movements[0].type, "sale");
   });
 });

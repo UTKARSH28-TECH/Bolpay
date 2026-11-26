@@ -2,9 +2,10 @@
 export function scopeToShop(Model, shopId) {
   if (!shopId) throw new Error("scopeToShop needs a shopId");
   return {
-    create: (doc) => Model.create({ ...doc, shopId }), // shopId last: input cannot override it
-    find: (filter, projection) => Model.find({ ...filter, shopId }, projection),
-    findOne: (filter) => Model.findOne({ ...filter, shopId }),
+    // shopId last: input cannot override it. `options` carries a transaction session.
+    create: async (doc, options) => (options ? (await Model.create([{ ...doc, shopId }], options))[0] : Model.create({ ...doc, shopId })),
+    find: (filter, ...rest) => Model.find({ ...filter, shopId }, ...rest),
+    findOne: (filter, ...rest) => Model.findOne({ ...filter, shopId }, ...rest),
     aggregate: (pipeline) => Model.aggregate([{ $match: { shopId } }, ...pipeline])
   };
 }

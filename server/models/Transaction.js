@@ -15,6 +15,7 @@ const itemSchema = new mongoose.Schema(
     quantityMilli: { type: Number, min: 1 }, // exact quantity, thousandths of `unit`
     unitPricePaise: { type: Number, min: 0 },
     subtotalPaise: { type: Number, min: 0 },
+    stockMovementId: { type: mongoose.Schema.Types.ObjectId, ref: "StockMovement" },
 
     // How the NLP layer matched this item (null when the user picked the product manually).
     matchedAlias: { type: String, default: null },
@@ -23,6 +24,20 @@ const itemSchema = new mongoose.Schema(
     combinedScore: { type: Number, default: null },
 
     decision: { type: String, enum: ["accept", "confirmed"], required: true }
+  },
+  { _id: false }
+);
+
+// What the shopkeeper says was received. Nothing is verified with a bank or gateway.
+export const PAYMENT_METHODS = ["cash", "upi", "card"];
+export const SALE_STATUSES = ["completed"]; // reversals are added in Phase 7
+
+const paymentSchema = new mongoose.Schema(
+  {
+    method: { type: String, enum: PAYMENT_METHODS, required: true },
+    amountPaise: { type: Number, required: true, min: 1 },
+    reference: { type: String, default: "" },
+    status: { type: String, enum: ["recorded", "marked_received"], required: true }
   },
   { _id: false }
 );
@@ -40,12 +55,23 @@ const transactionSchema = new mongoose.Schema(
     // Duplicate protection: one sale per key per shop. Absent on older sales.
     idempotencyKey: { type: String },
     requestHash: { type: String },
-    schemaVersion: { type: Number }
+    schemaVersion: { type: Number },
+
+    // Added by checkout (schemaVersion 3). Earlier sales do not have them.
+    status: { type: String, enum: SALE_STATUSES },
+    saleNumber: { type: String },
+    subtotalPaise: { type: Number, min: 0 }, // before the discount; total / totalPaise is what was payable
+    discount: { type: { type: String, enum: ["amount", "percent"] }, value: Number, amountPaise: Number },
+    payments: { type: [paymentSchema], default: undefined },
+    shop: { name: String, phone: String, address: { line1: String, line2: String, city: String, state: String, pincode: String } }, // as it was
+    soldBy: { userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" }, name: String }
   },
   { timestamps: true } // createdAt, updatedAt
 );
 
 transactionSchema.index({ shopId: 1, confirmedAt: -1 });
 transactionSchema.index({ shopId: 1, idempotencyKey: 1 }, { unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } } });
+
+transactionSchema.index({ shopId: 1, saleNumber: 1 }, { unique: true, partialFilterExpression: { saleNumber: { $type: "string" } } });
 
 export const Transaction = mongoose.model("Transaction", transactionSchema); // collection: transactions

@@ -60,7 +60,7 @@ export function RequireShop() {
   const { auth } = useAuth();
   if (auth.status !== "authenticated" || !auth.shop) return <Navigate to="/onboarding" replace />;
   return (
-    <SaleSessionProvider key={auth.user.id} defaultLang={auth.shop.language === "hi" ? "hi-IN" : "en-IN"}>
+    <SaleSessionProvider key={auth.user.id} shopId={auth.shop.id} defaultLang={auth.shop.language === "hi" ? "hi-IN" : "en-IN"}>
       <Outlet />
     </SaleSessionProvider>
   );

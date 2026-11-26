@@ -4,6 +4,7 @@ export interface RecentTransaction {
   id: string;
   confirmedAt: string;
   total: number;
+  saleNumber?: string;
   items: Array<{ productName: string; quantity: number; subtotal: number; unitLabel?: string }>;
 }
 

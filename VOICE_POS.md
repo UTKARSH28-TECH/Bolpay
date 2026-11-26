@@ -60,7 +60,7 @@ Confirmed mentions of one product merge into one line.
 - Unavailable, inactive or other-shop products refuse the whole sale.
 - If a price changed since the item was shown, nothing is saved and the bill shows the new price to confirm.
 - Each bill has one **idempotency key**. Saving again with the same items returns the first sale. The same key with different items is refused with "an earlier version was already saved". Keys are per shop and kept with the sale.
-- Stock above the recorded level only warns. **Sales do not reduce stock.**
+- Stock above the recorded level blocks the sale. Completed sales deduct stock (Phase 6).
 
 ## Speed
 

@@ -62,6 +62,19 @@ export function ShopFields({ section, value, onChange, errors, disabled }: Props
     );
   }
 
+  if (section === "payments") {
+    return (
+      <div className="space-y-4">
+        <Field label="UPI ID for payment QR (optional)" error={errors.upiId} hint="For example shopname@bank. Check it carefully: customers pay to it.">
+          {(field) => <TextInput {...field} disabled={disabled} maxLength={100} autoComplete="off" value={value.upiId ?? ""} onChange={(e) => set({ upiId: e.target.value })} />}
+        </Field>
+        <Field label="Name shown to payers (optional)" error={errors.upiName} hint="The shop name is used when empty.">
+          {(field) => <TextInput {...field} disabled={disabled} maxLength={50} value={value.upiName ?? ""} onChange={(e) => set({ upiName: e.target.value })} />}
+        </Field>
+      </div>
+    );
+  }
+
   if (section === "contact") {
     return (
       <div className="space-y-4">

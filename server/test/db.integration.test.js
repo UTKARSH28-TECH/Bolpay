@@ -33,10 +33,10 @@ after(async () => {
 });
 
 test("REAL MongoDB: a confirmed sale is persisted and can be read back", { skip }, async () => {
-  const make = (name, aliases) => Product.create({ shopId: TEST_SHOP_ID, name, aliases, unit: "piece", sellingPricePaise: 1000 });
+  const make = (name, aliases) => Product.create({ shopId: TEST_SHOP_ID, name, aliases, unit: "piece", sellingPricePaise: 1000, stockMilli: 10_000 });
   const [parle, tea] = await Promise.all([make("Parle-G", ["parle ji"]), make("Tea", ["chai"])]);
   const line = (p, quantity, alias) => ({ productId: String(p._id), quantity, unit: "piece", matchedAlias: alias, levenshteinScore: 1, tfidfScore: 1, combinedScore: 1, decision: "accept" });
-  const body = { idempotencyKey: "integration-1", transcript: "do parle ji aur ek chai", items: [line(parle, 2, "parle ji"), line(tea, 1, "chai")] };
+  const body = { idempotencyKey: "integration-1", payments: [{ method: "cash", amount: 30 }], transcript: "do parle ji aur ek chai", items: [line(parle, 2, "parle ji"), line(tea, 1, "chai")] };
   const res = await fetch(`${base}/api/transactions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   assert.equal(res.status, 201);
   const { transaction } = await res.json();

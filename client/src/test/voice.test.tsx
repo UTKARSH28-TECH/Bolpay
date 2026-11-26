@@ -68,10 +68,10 @@ describe("from speech to bill", () => {
     expect(lines(say("2 maggi", "aadha kilo cheeni", "1 maggi")())).toEqual(["Maggi 3", "Sugar 0.5"]);
   });
 
-  test("a bill quantity above the recorded stock warns but can still be saved", () => {
+  test("a bill quantity above the recorded stock warns and cannot be saved", () => {
     const view = billView(say("10 Maggi add kar do")(), SHOP);
     expect(view.lines[0].stockWarning).toBe("Recorded stock: 4 packet.");
-    expect(view.canSave).toBe(true);
+    expect(view.canSave).toBe(false);
   });
 });
 

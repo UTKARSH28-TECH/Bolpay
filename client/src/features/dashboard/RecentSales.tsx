@@ -1,4 +1,5 @@
 import { Mic, ReceiptText } from "lucide-react";
+import { Link } from "react-router";
 import { formatINR } from "../../analytics/helpers.js";
 import { fetchRecentTransactions, formatSaleTime } from "../../api/recentTransactions.ts";
 import { ButtonLink } from "../../components/ui/Button.tsx";
@@ -42,7 +43,17 @@ export function RecentSales({ version }: { version: number }) {
                 cell: (t) => (
                   <>
                     <span className="block font-semibold">{t.items.map((i) => `${i.productName} × ${i.quantity}${i.unitLabel ? ` ${i.unitLabel}` : ""}`).join(", ")}</span>
-                    <span className="block text-xs text-faint">{formatSaleTime(t.confirmedAt, data.timeZone)}</span>
+                    <span className="block text-xs text-faint">
+                      {formatSaleTime(t.confirmedAt, data.timeZone)}
+                      {t.saleNumber && (
+                        <>
+                          {" · "}
+                          <Link to={`/receipts/${t.id}`} className="font-bold text-brand underline">
+                            Receipt {t.saleNumber}
+                          </Link>
+                        </>
+                      )}
+                    </span>
                   </>
                 )
               },

@@ -65,10 +65,11 @@ describe("accounts and shop isolation [real MongoDB]", { skip: uri ? false : "MO
   const sale = (total, product = { _id: new mongoose.Types.ObjectId() }) => ({
     idempotencyKey: `auth-test-${++sales}`,
     transcript: "ek chai",
-    items: [{ productId: String(product._id), quantity: 1, unit: "piece", decision: "accept" }]
+    items: [{ productId: String(product._id), quantity: 1, unit: "piece", decision: "accept" }],
+    payments: [{ method: "cash", amount: total }]
   });
   const teaFor = async (shopName, total) =>
-    sale(total, await Product.create({ shopId: (await Shop.findOne({ name: shopName }))._id, name: "Tea", unit: "piece", sellingPricePaise: total * 100 }));
+    sale(total, await Product.create({ shopId: (await Shop.findOne({ name: shopName }))._id, name: "Tea", unit: "piece", sellingPricePaise: total * 100, stockMilli: 100_000 }));
   /** The shape stored before accounts existed. */
   const legacySale = (total) => ({ transcript: "ek chai", items: [{ productId: "tea", productName: "Tea", quantity: 1, unitPrice: total, subtotal: total, decision: "accept" }], total });
 

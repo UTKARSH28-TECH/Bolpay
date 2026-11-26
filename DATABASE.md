@@ -25,6 +25,14 @@ Starting the Phase 2 server creates the new collections and indexes. It does not
 ### products
 Fields and rules: [PRODUCT_MODEL.md](PRODUCT_MODEL.md). Indexes: `{ shopId, isDeleted, name }`; unique `{ shopId, sku }` and `{ shopId, barcode }` for products that are not deleted and have the code.
 
+### Checkout fields (Phase 6)
+`transactions` gained `status`, `saleNumber`, `subtotalPaise`, `discount`, `payments`, `shop`, `soldBy`, and `items[].stockMovementId` (`schemaVersion` 3); unique index on (`shopId`, `saleNumber`). Older sales do not have these and were not changed. `shops` gained `upiId`, `upiName`. `stockmovements` gained type `sale` and `saleId`.
+
+### counters
+One document per shop: `shopId` (unique), `seq`, the last sale number used.
+
+MongoDB must run as a replica set: [MONGODB_REPLICA_SET_SETUP.md](MONGODB_REPLICA_SET_SETUP.md).
+
 ### stockmovements
 Append-only stock history: `shopId` → shops, `productId` → products, `productName`, `unit`, `unitLabel`, `type`, `deltaMilli`, `beforeMilli`, `afterMilli`, `reason`, `userId` → users, `userName`, `requestId`, `seq`, `createdAt`. Indexed by shop and time, by product and time, and unique on `{ productId, seq }`.
 
