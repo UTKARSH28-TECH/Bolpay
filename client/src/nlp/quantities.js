@@ -1,62 +1,94 @@
-import { QUANTITY_WORDS, AMBIGUOUS_QUANTITY_WORDS, GIVE_VERBS, POLITE_FILLERS, PRICE_WORDS, isNoiseWord } from "./lexicon.js";
+// Reading quantities, units and command phrases at a position in the token list.
+import {
+  AMBIGUOUS_QUANTITY_WORDS,
+  COMMAND_PHRASES,
+  CONTEXT_NUMBERS,
+  ENGLISH_ONES,
+  ENGLISH_TENS,
+  FRACTION_WORDS,
+  GIVE_VERBS,
+  HUNDRED_WORDS,
+  MODIFIERS,
+  POLITE_FILLERS,
+  QUANTITY_WORDS,
+  QUARTER_WORDS,
+  SHORT_UNITS,
+  UNIT_ALIASES
+} from "./lexicon.js";
 
-const MAX_DIGIT_QUANTITY = 100;
+const MAX_DIGIT_QUANTITY = 100000;
+const has = (object, key) => Object.hasOwn(object, key);
 
-function numberValue(token) {
-  if (Object.hasOwn(QUANTITY_WORDS, token)) return QUANTITY_WORDS[token];
-  if (/^\d{1,3}$/.test(token)) {
-    const n = Number(token);
-    if (n >= 1 && n <= MAX_DIGIT_QUANTITY) return n;
+/** A plain number written as digits, a decimal, a fraction or a word. */
+function simpleNumber(token) {
+  if (token === undefined) return undefined;
+  if (has(QUANTITY_WORDS, token)) return QUANTITY_WORDS[token];
+  let value;
+  if (/^\d+(\.\d+)?$/.test(token)) value = Number(token);
+  else if (/^\d+\/\d+$/.test(token)) {
+    const [a, b] = token.split("/").map(Number);
+    value = a / b;
   }
-  return undefined;
+  return value > 0 && value <= MAX_DIGIT_QUANTITY ? value : undefined;
 }
 
+const result = (value, tokens, i, length) => ({ value, length, text: tokens.slice(i, i + length).join(" ") });
+
 /**
- * Finds which tokens act as quantities, using context:
- *  - a number followed by a price word ("5 rupay wali") is a PRICE, not a quantity
- *  - ambiguous "do" is a quantity only when a product word follows it and no "give" verb precedes it,
- *    so "do chai" -> 2 but "de do" / "de do bhai" / "chai de do" -> not a quantity
+ * The quantity starting at tokens[i], or null: { value, length, text }.
+ * Handles "do", "gyarah", "1.5", "1/2", "aadha", "sawa do", "do sau", "dhai sau", "twenty five".
  */
-export function findQuantityTokens(tokens) {
-  const quantities = [];
-  const priceIndexes = [];
+export function readQuantity(tokens, i) {
+  const token = tokens[i];
+  const next = tokens[i + 1];
 
-  tokens.forEach((token, i) => {
-    const value = numberValue(token);
-    if (value === undefined) return;
+  if (AMBIGUOUS_QUANTITY_WORDS.has(token)) {
+    // "do chai" -> 2, but "de do" / "chai de do" -> the verb "give".
+    if (GIVE_VERBS.has(tokens[i - 1])) return null;
+    if (next === undefined || POLITE_FILLERS.has(next) || GIVE_VERBS.has(next)) return null;
+  }
 
-    if (PRICE_WORDS.has(tokens[i + 1])) {
-      priceIndexes.push(i);
-      return;
+  let found = null;
+  if (has(MODIFIERS.add, token) && simpleNumber(next) !== undefined) {
+    found = result(simpleNumber(next) + MODIFIERS.add[token], tokens, i, 2);
+  } else if (has(MODIFIERS.alone, token)) {
+    found = result(MODIFIERS.alone[token], tokens, i, 1);
+  } else if (has(FRACTION_WORDS, token)) {
+    found = result(FRACTION_WORDS[token], tokens, i, 1);
+  } else if (QUARTER_WORDS.has(token) && has(UNIT_ALIASES, next)) {
+    found = result(0.25, tokens, i, 1);
+  } else if (has(CONTEXT_NUMBERS, token) && has(UNIT_ALIASES, next)) {
+    found = result(CONTEXT_NUMBERS[token], tokens, i, 1);
+  } else if (simpleNumber(token) !== undefined) {
+    found = result(simpleNumber(token), tokens, i, 1);
+    if (ENGLISH_TENS.has(token) && ENGLISH_ONES.has(next)) found = result(found.value + QUANTITY_WORDS[next], tokens, i, 2);
+  }
+  if (!found) return null;
+
+  // "do sau", "dhai sau", "do sau pachas"
+  const after = i + found.length;
+  if (HUNDRED_WORDS.has(tokens[after]) && found.value < 100) {
+    let value = found.value * 100;
+    let length = found.length + 1;
+    const rest = has(QUANTITY_WORDS, tokens[after + 1]) ? QUANTITY_WORDS[tokens[after + 1]] : 0;
+    if (rest >= 20 && rest < 100 && has(UNIT_ALIASES, tokens[after + 2])) {
+      value += rest;
+      length++;
     }
-    if (AMBIGUOUS_QUANTITY_WORDS.has(token)) {
-      const prev = tokens[i - 1];
-      const next = tokens[i + 1];
-      if (GIVE_VERBS.has(prev)) return;
-      if (next === undefined || POLITE_FILLERS.has(next) || GIVE_VERBS.has(next)) return;
-    }
-    quantities.push({ index: i, value });
-  });
-
-  return { quantities, priceIndexes };
+    return result(value, tokens, i, length);
+  }
+  return found;
 }
 
-/**
- * Returns the quantity (default 1) and the product phrase tokens left over
- * after removing the quantity, price numbers and filler words.
- */
-export function extractQuantity(tokens) {
-  const { quantities, priceIndexes } = findQuantityTokens(tokens);
-  const chosen = quantities[0];
-  const dropped = new Set(priceIndexes);
-  if (chosen) dropped.add(chosen.index);
+/** The unit named at tokens[i], or null. One-letter units need a number before them. */
+export function readUnit(tokens, i, afterQuantity) {
+  const token = tokens[i];
+  if (!has(UNIT_ALIASES, token) || (SHORT_UNITS.has(token) && !afterQuantity)) return null;
+  return { unit: UNIT_ALIASES[token], text: token };
+}
 
-  // An ambiguous word ("do") that was NOT accepted as a quantity is the verb "give": drop it too.
-  const productTokens = tokens.filter((t, i) => !dropped.has(i) && !isNoiseWord(t) && !AMBIGUOUS_QUANTITY_WORDS.has(t));
-  return {
-    quantity: chosen ? chosen.value : 1,
-    quantityToken: chosen ? tokens[chosen.index] : null,
-    quantitySource: chosen ? `token "${tokens[chosen.index]}"` : "default (no quantity heard)",
-    productTokens
-  };
+/** Number of tokens of the command phrase starting at i ("add kar do" -> 3), or 0. */
+export function commandLength(tokens, i) {
+  const phrase = COMMAND_PHRASES.find((words) => words.every((word, k) => tokens[i + k] === word));
+  return phrase ? phrase.length : 0;
 }

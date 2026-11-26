@@ -33,7 +33,8 @@ export function combineScores(levenshtein, tfidf, alpha) {
 export function createProductMatcher(catalogue, config) {
   const entries = [];
   for (const product of catalogue) {
-    const aliases = new Set([product.name, ...product.aliases].map(normalizeText).filter(Boolean));
+    const options = { productTerms: config.transliterateProducts !== false };
+    const aliases = new Set([product.name, ...product.aliases].map((text) => normalizeText(text, options)).filter(Boolean));
     for (const alias of aliases) entries.push({ product, alias });
   }
   const model = buildTfidfModel(

@@ -1,7 +1,7 @@
 import { CATALOGUE } from "./catalogue.js";
 import { NLP_CONFIG } from "./config.js";
-import { SEPARATORS, AMBIGUOUS_QUANTITY_WORDS, isNoiseWord } from "./lexicon.js";
-import { findQuantityTokens } from "./quantities.js";
+import { SEPARATORS, AMBIGUOUS_QUANTITY_WORDS, PRICE_WORDS, isNoiseWord } from "./lexicon.js";
+import { commandLength, readQuantity, readUnit } from "./quantities.js";
 import { getProductMatcher } from "./similarity.js";
 
 /**
@@ -10,12 +10,13 @@ import { getProductMatcher } from "./similarity.js";
  *   -> ["char samosa", "do chai", "ek kachori", "papad", "chai"]
  *
  * Steps for each chunk between explicit separators (aur / and / plus / + / ,):
- *  1. mark quantity tokens (context rules in quantities.js) and drop price numbers / filler words
- *  2. find KNOWN product aliases by exact match, longest alias first ("parle ji" beats "parle")
- *  3. leftover words are never glued onto a neighbouring product; they become their own candidates.
- *     A run of several leftover words stays together only if the whole run is a strong fuzzy match;
- *     otherwise each word is judged on its own, so unknown words (e.g. "papad") stay unresolved.
- *  4. each quantity binds to the nearest FOLLOWING item; a trailing quantity ("samosa 2") binds backwards.
+ *  1. read left to right. A KNOWN product alias (exact, longest first) wins over numbers, units and
+ *     commands, except a command that follows a finished product ("maggi daal do" in a shop selling daal)
+ *  2. command phrases, price numbers and filler words are dropped; quantities and units are noted
+ *  3. leftover words are never glued onto a known product. A run of unknown words stays together if the
+ *     whole run is a strong fuzzy match; otherwise words that resemble a product stand alone and the
+ *     remaining neighbours form one unknown item
+ *  4. each quantity binds to the nearest FOLLOWING item; a trailing quantity ("samosa 2") binds backwards
  */
 export function segmentTokens(normalizedText, { catalogue = CATALOGUE, config = NLP_CONFIG } = {}) {
   const matcher = getProductMatcher(catalogue, config);
@@ -25,14 +26,14 @@ export function segmentTokens(normalizedText, { catalogue = CATALOGUE, config = 
     else chunks[chunks.length - 1].push(token);
   }
 
-  const segments = [];
+  const parts = [];
   const ignored = []; // chunks that held no product words at all, e.g. "de do"
   for (const chunk of chunks.filter((c) => c.length > 0)) {
     const found = segmentChunk(chunk, matcher, config);
     if (found.length === 0) ignored.push(chunk.join(" "));
-    else segments.push(...found);
+    else parts.push(...found);
   }
-  return { segments, ignored };
+  return { parts, segments: parts.map((p) => p.text), ignored };
 }
 
 /** Segments as plain strings. */
@@ -40,66 +41,127 @@ export function segmentTranscript(normalizedText, options) {
   return segmentTokens(normalizedText, options).segments;
 }
 
-function segmentChunk(tokens, matcher, config) {
-  const { quantities, priceIndexes } = findQuantityTokens(tokens);
-  const quantityAt = new Set(quantities.map((q) => q.index));
-  const priceAt = new Set(priceIndexes);
+/** True when only commands and filler words remain from position i. */
+function onlyNoiseAfter(tokens, i) {
+  while (i < tokens.length) {
+    const command = commandLength(tokens, i);
+    if (command) i += command;
+    else if (isNoiseWord(tokens[i])) i++;
+    else return false;
+  }
+  return true;
+}
 
-  // Step 1-2: classify tokens left to right.
-  const units = [];
+function readChunk(tokens, matcher) {
+  const found = [];
   for (let i = 0; i < tokens.length; ) {
     const token = tokens[i];
-    if (quantityAt.has(i)) {
-      units.push({ type: "quantity", text: token });
-      i++;
-      continue;
-    }
-    if (priceAt.has(i)) {
-      i++;
-      continue;
-    }
-    const exact = matcher.findExactAlias(tokens, i);
-    if (exact) {
-      units.push({ type: "item", text: tokens.slice(i, i + exact.length).join(" ") });
-      i += exact.length;
-      continue;
-    }
-    if (!isNoiseWord(token) && !AMBIGUOUS_QUANTITY_WORDS.has(token)) units.push({ type: "word", text: token });
-    i++;
-  }
+    const previous = found.at(-1);
+    const command = commandLength(tokens, i);
+    const alias = matcher.findExactAlias(tokens, i);
+    const quantity = readQuantity(tokens, i);
 
-  // Step 3: decide how runs of leftover (unknown) words are kept.
-  const items = [];
+    const commandAfterProduct = command && (previous?.type === "item" || previous?.type === "word") && onlyNoiseAfter(tokens, i + command);
+    // A one-word alias that is also a number stays a number; a longer one ("7 up") is the product.
+    if (alias && (alias.length > 1 || !quantity) && !commandAfterProduct) {
+      found.push({ type: "item", text: tokens.slice(i, i + alias.length).join(" ") });
+      i += alias.length;
+    } else if (command) {
+      i += command;
+    } else if (quantity && PRICE_WORDS.has(tokens[i + quantity.length])) {
+      i += quantity.length + 1; // "paanch rupay": a price, not a quantity
+    } else if (quantity) {
+      found.push({ type: "quantity", ...quantity });
+      i += quantity.length;
+    } else {
+      const unit = readUnit(tokens, i, previous?.type === "quantity");
+      if (unit) found.push({ type: "unit", ...unit });
+      else if (!isNoiseWord(token) && !AMBIGUOUS_QUANTITY_WORDS.has(token)) found.push({ type: "word", text: token });
+      i++;
+    }
+  }
+  return found;
+}
+
+/** Step 3: turns runs of unknown words into items. */
+function groupWords(found, matcher, config) {
+  const out = [];
   let run = [];
-  const flushRun = () => {
-    const wholeRunIsStrong = run.length > 1 && matcher.rank(run.join(" "))[0].combinedScore >= config.acceptThreshold;
-    if (wholeRunIsStrong) items.push({ type: "item", text: run.join(" ") });
-    else run.forEach((word) => items.push({ type: "item", text: word }));
+  const score = (text) => matcher.rank(text)[0]?.combinedScore ?? 0;
+  const flush = () => {
+    if (run.length > 1 && score(run.join(" ")) >= config.acceptThreshold) {
+      out.push({ type: "item", text: run.join(" ") });
+    } else {
+      let unknown = [];
+      const flushUnknown = () => {
+        if (unknown.length) out.push({ type: "item", text: unknown.join(" ") });
+        unknown = [];
+      };
+      for (const word of run) {
+        if (score(word) >= config.reviewThreshold) {
+          flushUnknown();
+          out.push({ type: "item", text: word });
+        } else {
+          unknown.push(word);
+        }
+      }
+      flushUnknown();
+    }
     run = [];
   };
-  for (const unit of units) {
-    if (unit.type === "word") {
-      run.push(unit.text);
+  for (const element of found) {
+    if (element.type === "word") {
+      run.push(element.text);
     } else {
-      flushRun();
-      items.push(unit);
+      flush();
+      out.push(element);
     }
   }
-  flushRun();
+  flush();
+  return out;
+}
 
-  // Step 4: attach quantities.
-  const segments = [];
-  let pendingQuantity = null;
-  for (const unit of items) {
-    if (unit.type === "quantity") {
-      pendingQuantity = unit.text; // the nearest quantity before an item wins
+function segmentChunk(tokens, matcher, config) {
+  const elements = groupWords(readChunk(tokens, matcher), matcher, config);
+
+  // Step 4: attach quantities and units to items.
+  const parts = [];
+  let quantity = null; // waiting for the next item
+  let unit = null;
+  for (const element of elements) {
+    if (element.type === "quantity") {
+      quantity = element; // the nearest quantity before an item wins
+    } else if (element.type === "unit") {
+      const last = parts.at(-1);
+      // "gyarah biscuit packet": a unit right after an item, with no number waiting, belongs to it.
+      if (!quantity && last && !last.unit) {
+        last.unit = element;
+        last.unitAfter = true;
+      } else {
+        unit = element;
+      }
     } else {
-      segments.push({ text: unit.text, before: pendingQuantity, after: null });
-      pendingQuantity = null;
+      parts.push({ product: element.text, quantity, unit, after: null, unitAfter: false });
+      quantity = unit = null;
     }
   }
-  const last = segments.at(-1);
-  if (pendingQuantity !== null && last && last.before === null) last.after = pendingQuantity;
+  const last = parts.at(-1);
+  if (quantity && last && !last.quantity) {
+    last.quantity = quantity;
+    last.after = quantity;
+    last.unit = last.unit ?? unit;
+  }
 
-  return segments.map((s) => [s.before, s.text, s.after].filter(Boolean).join(" "));
+  return parts.map((p) => ({
+    ...p,
+    text: [
+      !p.after && p.quantity?.text,
+      !p.unitAfter && !p.after && p.unit?.text,
+      p.product,
+      p.after?.text,
+      (p.unitAfter || p.after) && p.unit?.text
+    ]
+      .filter(Boolean)
+      .join(" ")
+  }));
 }
