@@ -16,7 +16,8 @@ All paths are under `/api`. JSON in and out. Responses include `success`; failur
 | `GET /shop/me` | session | My shop |
 | `PUT /shop/me` | session, owner | Create or replace my shop's details |
 | `GET /transactions?limit=1..50` | session, shop | Latest sales of my shop |
-| `POST /transactions` | session, shop | Save a confirmed sale |
+| `POST /transactions` | session, shop | Save a sale (server-priced) |
+| `GET /products/catalogue` | session, shop | Active products for Voice POS |
 | `GET /analytics/today` | session, shop | Today's figures for my shop |
 | `GET /products`, `GET /products/:id` | session, shop | List, search, details |
 | `POST /products`, `PUT /products/:id` | owner | Create, edit |
@@ -54,9 +55,33 @@ No endpoint takes a shop or user id.
 
 Only `name` (2–80) and `category` are required. Categories: `kirana`, `snacks_tea`, `bakery`, `pharmacy`, `stationery`, `electronics`, `clothing`, `other`. Language `en` or `hi`; currency `INR`.
 
-## Transactions and analytics
+## Sales
 
-Request and response shapes are unchanged from Phase 1. Changes: a session is required, results cover only your shop, the time zone comes from the shop, and saved records carry `shopId`.
+`POST /transactions` (changed in Phase 4; the old body with client prices is rejected):
+
+```json
+{ "idempotencyKey": "8-64 letters, numbers, - or _", "transcript": "optional, up to 500",
+  "items": [{ "productId": "…", "quantity": 0.5, "unit": "kg", "expectedUnitPrice": 46, "decision": "accept" }] }
+```
+
+`expectedUnitPrice` is optional and only compared. `decision` is `accept` or `confirmed` (default); `matchedAlias` and the three scores are optional. 1–50 lines.
+
+| Response | Meaning |
+|---|---|
+| 201 `{ transaction }` | Saved. Items carry `productName`, `quantity`, `unit`, `unitLabel`, `unitPrice`, `subtotal` and the exact `…Milli` / `…Paise` values |
+| 200 `{ transaction, repeated: true }` | This key already saved these items |
+| 400 `INVALID_ITEMS` with `items[]` | Product unavailable or inactive, or quantity/unit does not fit |
+| 400 with `details[]` | Malformed request |
+| 409 `PRICE_CHANGED` with `items[]` | Nothing saved; current prices given |
+| 409 `IDEMPOTENCY_KEY_REUSED` | The key belongs to a different bill, already saved |
+
+## Catalogue
+
+`GET /products/catalogue` returns `{ products }`: `id`, `name`, `aliases`, `sku`, `barcode`, `unit`, `customUnit`, `unitLabel`, `sellingPrice`, `stock`. Active products only; no purchase cost; at most 5,000.
+
+## Recent sales and analytics
+
+Items include `unitLabel` when recorded. In analytics, "items sold" adds the quantity of counted units and 1 for each weighed or measured line; top products are grouped by product and unit, carry `unit`, and are ranked by revenue.
 
 ## Products
 

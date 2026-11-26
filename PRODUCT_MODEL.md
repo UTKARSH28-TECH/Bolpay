@@ -45,4 +45,4 @@ Allowed only while stock is 0, so that 5 kg cannot silently become 5 g. Set the 
 - Product names do not have to be unique.
 
 ## Voice aliases
-Stored and searchable now; voice matching starts using them in Phase 4. Saving an alias that another product also uses is allowed but returns `aliasWarnings`, because voice matching could not tell the two apart.
+Used by Voice POS to match speech, and searchable. For Hindi speech mode, add the Devanagari spelling as an alias. Saving an alias that another product also uses is allowed but returns `aliasWarnings`, because Voice POS will have to ask which product was meant.

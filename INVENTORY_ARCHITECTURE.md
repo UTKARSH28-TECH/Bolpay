@@ -26,7 +26,7 @@ Related: [PRODUCT_MODEL.md](PRODUCT_MODEL.md), [API.md](API.md)
 - Stock can never go below zero. There is no override.
 - Stock changes only through these. `PUT /products/:id` refuses a `stock` field.
 - Only the shop owner may adjust. Deleted products cannot be adjusted.
-- Sales do **not** change stock yet (planned for a later phase).
+- Sales do **not** change stock yet (planned for Phase 6). Voice POS warns when a bill exceeds the recorded stock.
 
 ## Stock movement history (`stockmovements`)
 

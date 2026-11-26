@@ -2,7 +2,7 @@
 
 Voice-first sales recording for small Indian shops. **Speak. Scan. Sell. Grow.**
 
-Working today: accounts and shop setup, product catalogue and stock, voice or typed sales in English, Hinglish and Hindi, review and save, a dashboard and today's analytics, with each shop's sales kept separate. Other modules are planned (see [ROADMAP.md](ROADMAP.md)).
+Working today: accounts and shop setup, product catalogue and stock, voice or typed billing from your own products in English, Hinglish and Hindi, review and save, a dashboard and today's analytics, with each shop's sales kept separate. Other modules are planned (see [ROADMAP.md](ROADMAP.md)).
 
 ## Requirements
 - Node.js 22
@@ -26,7 +26,7 @@ Open http://localhost:5173, choose **Create an account** and set up your shop. O
 
 Run `npm install` again after pulling changes. Sign-in needs no extra configuration locally; see [SECURITY.md](SECURITY.md) for the environment variables. Use `localhost:5173` or `127.0.0.1:5173`: writes from other addresses are refused.
 
-Add products under **Inventory**. Voice POS still uses its built-in price list, and sales do not reduce stock yet.
+Add products under **Inventory** first, with the names you say as aliases (add Hindi spellings for Hindi mode). Voice POS bills from these products. Sales do not reduce stock yet.
 
 **Sales saved before accounts existed** are hidden until you assign them to your shop. See [DATABASE.md](DATABASE.md).
 
@@ -49,4 +49,4 @@ $env:MONGODB_TEST_URI="mongodb://127.0.0.1:27017/bolpay_test"; npm test
 Sign-in is required and the server listens on this computer only by default. It has had no independent review; read the limitations in [SECURITY.md](SECURITY.md) before deploying.
 
 ## Documents
-[SPEC.md](SPEC.md) · [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md) · [SECURITY.md](SECURITY.md) · [API.md](API.md) · [PRODUCT_MODEL.md](PRODUCT_MODEL.md) · [INVENTORY_ARCHITECTURE.md](INVENTORY_ARCHITECTURE.md) · [DATABASE.md](DATABASE.md) · [PROJECT_AUDIT.md](PROJECT_AUDIT.md) (state before Phase 1) · [ROADMAP.md](ROADMAP.md) · [UI_ARCHITECTURE.md](UI_ARCHITECTURE.md) · [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · screenshots in `docs/screenshots/` (test data)
+[SPEC.md](SPEC.md) · [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md) · [SECURITY.md](SECURITY.md) · [API.md](API.md) · [PRODUCT_MODEL.md](PRODUCT_MODEL.md) · [VOICE_POS.md](VOICE_POS.md) · [MICROPHONE_TEST.md](MICROPHONE_TEST.md) · [INVENTORY_ARCHITECTURE.md](INVENTORY_ARCHITECTURE.md) · [DATABASE.md](DATABASE.md) · [PROJECT_AUDIT.md](PROJECT_AUDIT.md) (state before Phase 1) · [ROADMAP.md](ROADMAP.md) · [UI_ARCHITECTURE.md](UI_ARCHITECTURE.md) · [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · screenshots in `docs/screenshots/` (test data)

@@ -5,7 +5,7 @@ Related: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [ROADMAP.md](ROADMAP.md)
 ## Stack
 
 React 19, Vite 8, Tailwind 4, Recharts 3, React Router 7, Framer Motion, lucide-react icons, self-hosted fonts.
-New code is TypeScript (`strict`). The NLP pipeline, speech hook, API helpers and analytics helpers remain unchanged JavaScript (`allowJs`).
+New code is TypeScript (`strict`). The NLP pipeline, speech hook and older helpers are JavaScript (`allowJs`).
 
 ## Folders (`client/src`)
 
@@ -20,7 +20,9 @@ New code is TypeScript (`strict`). The NLP pipeline, speech hook, API helpers an
 | `features/dashboard/` | Stat cards, top products, recent sales |
 | `pages/` | One component per route |
 | `lib/` | `cn` (class names), `useResource` (load, reload, error) |
-| `nlp/`, `speech/`, `api/`, `analytics/` | Existing logic. `api/recentTransactions.ts` is the only addition |
+| `nlp/` | Speech text parser (extended in Phase 4) |
+| `voice/` | Shop matching, unit rules, the bill |
+| `speech/`, `api/`, `analytics/` | Speech hook, API calls, formatting |
 | `test/` | Component tests |
 
 ## Routes
@@ -47,15 +49,15 @@ Dashboard, Voice POS and Analytics are loaded lazily.
 - Top bar: page search (Ctrl/Cmd+K; searches **pages only**), notifications (empty, no source yet), shop and user menu with sign out.
 - Skip-to-content link; the document title follows the route.
 
-## Sale state
+## Voice POS state
 
-`features/sales/SaleSession.tsx` wraps the application routes (one per signed-in user), so the transcript, typed text, language and confirmations survive navigation.
+`features/sales/SaleSession.tsx` wraps the application routes (one per signed-in user) and holds speech, language, typed text, the shop's catalogue and the bill. Rules: [VOICE_POS.md](VOICE_POS.md).
 
-- A new transcript starts a new draft with no confirmations or save status (same rule as before).
-- A save result applies only to the draft that was saved.
-- A second click while saving is ignored. This is a UI guard, **not** server-side duplicate protection (still planned for Phase 4).
-- The state is in memory: a page reload clears it.
+- The bill (`voice/cart.ts`) is independent of the transcript; each utterance or typed command adds to it.
+- It is locked while saving. After a save, the next item starts a new bill with a new key.
+- Everything is in memory: a page reload clears it.
 - `savedVersion` increases after each save so figures reload.
+- Components: `VoiceCapture`, `ReviewList`, `BillPanel`, `ProductPicker`, `ExplainPanel`.
 
 ## Data
 

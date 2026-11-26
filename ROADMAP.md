@@ -10,8 +10,9 @@ Each phase starts only after approval, and ends with passing tests, updated docs
 | 0 | Audit and roadmap | Done |
 | 1 | Premium UI foundation | Done |
 | 2 | Authentication, shop profile, database foundation | Done |
-| 3 | Product catalogue and inventory | Done (26 Nov 2026), awaiting review |
-| 4–11 | See below | Not started |
+| 3 | Product catalogue and inventory | Done |
+| 4 | Voice POS and real products | Done (26 Nov 2026); real speech not yet tested |
+| 5–11 | See below | Not started |
 
 ## Decisions to make early
 
@@ -61,6 +62,9 @@ Moved to Phase 4, because they change Voice POS: loading its price list from pro
 **Depends on:** Phase 2.
 
 ### Phase 4 — Voice POS and NLP
+Delivered: see [VOICE_POS.md](VOICE_POS.md). Still open: collecting real shop phrases and tuning thresholds; automatic stock reduction (moved to Phase 6).
+
+Original plan:
 - Load the catalogue from the database into the existing parser; move Devanagari terms into product aliases.
 - Numbers above 10, dozen, fractions and weights, Devanagari-script English numbers, simple corrections.
 - Editable cart: remove, change quantity, manual search (fixes H2).
