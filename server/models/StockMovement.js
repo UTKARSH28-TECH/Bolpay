@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-export const MOVEMENT_TYPES = ["initial", "stock_in", "stock_out", "correction", "count", "sale"];
+export const MOVEMENT_TYPES = ["initial", "stock_in", "stock_out", "correction", "count", "sale", "sale_reversal"];
 
 // The stock history. Append-only: the API has no way to change or delete a record.
 const movementSchema = new mongoose.Schema(
@@ -18,7 +18,8 @@ const movementSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     userName: { type: String, required: true },
     requestId: { type: String, default: null }, // lets a retried request be recognised
-    saleId: { type: mongoose.Schema.Types.ObjectId, ref: "Transaction" }, // type "sale" only
+    saleId: { type: mongoose.Schema.Types.ObjectId, ref: "Transaction" }, // types "sale" and "sale_reversal"
+    reversalId: { type: mongoose.Schema.Types.ObjectId }, // type "sale_reversal"
     seq: { type: Number, required: true }, // product revision after this change
     createdAt: { type: Date, required: true }
   },
@@ -29,5 +30,6 @@ movementSchema.index({ shopId: 1, createdAt: -1, seq: -1 });
 movementSchema.index({ shopId: 1, productId: 1, createdAt: -1, seq: -1 });
 movementSchema.index({ productId: 1, seq: 1 }, { unique: true });
 movementSchema.index({ shopId: 1, productId: 1, requestId: 1 });
+movementSchema.index({ shopId: 1, saleId: 1 });
 
 export const StockMovement = mongoose.model("StockMovement", movementSchema);

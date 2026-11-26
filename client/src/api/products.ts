@@ -62,7 +62,7 @@ export interface Movement {
   productId: string;
   productName: string;
   unitLabel: string;
-  type: "initial" | "stock_in" | "stock_out" | "correction" | "count" | "sale";
+  type: "initial" | "stock_in" | "stock_out" | "correction" | "count" | "sale" | "sale_reversal";
   change: number;
   before: number;
   after: number;
@@ -73,7 +73,7 @@ export interface Movement {
 
 export interface Adjustment {
   productId: string;
-  type: Exclude<Movement["type"], "initial" | "sale">;
+  type: Exclude<Movement["type"], "initial" | "sale" | "sale_reversal">;
   quantity?: number;
   newStock?: number;
   reason: string;

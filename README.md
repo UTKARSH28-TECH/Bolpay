@@ -2,7 +2,7 @@
 
 Voice-first sales recording for small Indian shops. **Speak. Scan. Sell. Grow.**
 
-Working today: accounts and shop setup, product catalogue and stock, voice, barcode or typed billing from your own products in English, Hinglish and Hindi, checkout with discounts, cash, UPI, card or split payment, stock deduction and receipts, a dashboard and today's analytics, with each shop's sales kept separate. Other modules are planned (see [ROADMAP.md](ROADMAP.md)).
+Working today: accounts and shop setup, product catalogue and stock, voice, barcode or typed billing from your own products in English, Hinglish and Hindi, checkout with discounts, cash, UPI, card or split payment, stock deduction and receipts, searchable past sales with reversal and refund records, a dashboard and today's analytics, with each shop's sales kept separate. Other modules are planned (see [ROADMAP.md](ROADMAP.md)).
 
 ## Requirements
 - Node.js 22
@@ -49,4 +49,4 @@ $env:MONGODB_TEST_URI="mongodb://127.0.0.1:27017/bolpay_test?replicaSet=rs0"; np
 Sign-in is required and the server listens on this computer only by default. It has had no independent review; read the limitations in [SECURITY.md](SECURITY.md) before deploying.
 
 ## Documents
-[SPEC.md](SPEC.md) · [PHASE6_REPORT.md](PHASE6_REPORT.md) · [CHECKOUT_TEST.md](CHECKOUT_TEST.md) · [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md) · [SECURITY.md](SECURITY.md) · [API.md](API.md) · [PRODUCT_MODEL.md](PRODUCT_MODEL.md) · [VOICE_POS.md](VOICE_POS.md) · [MICROPHONE_TEST.md](MICROPHONE_TEST.md) · [BARCODE_SCANNER.md](BARCODE_SCANNER.md) · [BARCODE_TEST.md](BARCODE_TEST.md) · [INVENTORY_ARCHITECTURE.md](INVENTORY_ARCHITECTURE.md) · [DATABASE.md](DATABASE.md) · [PROJECT_AUDIT.md](PROJECT_AUDIT.md) (state before Phase 1) · [ROADMAP.md](ROADMAP.md) · [UI_ARCHITECTURE.md](UI_ARCHITECTURE.md) · [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · screenshots in `docs/screenshots/` (test data)
+[SPEC.md](SPEC.md) · [PHASE6_REPORT.md](PHASE6_REPORT.md) · [CHECKOUT_TEST.md](CHECKOUT_TEST.md) · [PHASE7_REPORT.md](PHASE7_REPORT.md) · [TRANSACTIONS_TEST.md](TRANSACTIONS_TEST.md) · [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md) · [SECURITY.md](SECURITY.md) · [API.md](API.md) · [PRODUCT_MODEL.md](PRODUCT_MODEL.md) · [VOICE_POS.md](VOICE_POS.md) · [MICROPHONE_TEST.md](MICROPHONE_TEST.md) · [BARCODE_SCANNER.md](BARCODE_SCANNER.md) · [BARCODE_TEST.md](BARCODE_TEST.md) · [INVENTORY_ARCHITECTURE.md](INVENTORY_ARCHITECTURE.md) · [DATABASE.md](DATABASE.md) · [PROJECT_AUDIT.md](PROJECT_AUDIT.md) (state before Phase 1) · [ROADMAP.md](ROADMAP.md) · [UI_ARCHITECTURE.md](UI_ARCHITECTURE.md) · [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · screenshots in `docs/screenshots/` (test data)

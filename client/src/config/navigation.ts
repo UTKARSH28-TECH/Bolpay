@@ -35,8 +35,7 @@ export const NAV_ITEMS: NavItem[] = [
     path: "/transactions",
     label: "Transactions",
     group: "Main",
-    icon: ReceiptText,
-    planned: { phase: 7, summary: "Browse, search and correct past sales. The latest sales already show on the Dashboard.", features: ["Full sales history with filters", "Receipt view", "Traceable corrections"] }
+    icon: ReceiptText
   },
   { path: "/inventory", label: "Inventory", group: "Management", icon: Boxes },
   {
@@ -79,8 +78,7 @@ export const NAV_ITEMS: NavItem[] = [
     path: "/recall",
     label: "BolPay Recall",
     group: "Intelligence",
-    icon: RotateCcw,
-    planned: { phase: 7, summary: "Undo and correct mistakes without erasing history.", features: ["Reverse eligible sales", "Restore products", "Activity history"] }
+    icon: RotateCcw
   },
   { path: "/settings", label: "Settings", group: "System", icon: Settings }
 ];

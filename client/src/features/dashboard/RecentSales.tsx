@@ -8,6 +8,7 @@ import { DataTable } from "../../components/ui/DataTable.tsx";
 import { SkeletonRows } from "../../components/ui/Skeleton.tsx";
 import { EmptyState, ErrorState } from "../../components/ui/States.tsx";
 import { useResource } from "../../lib/useResource.ts";
+import { StatusBadge } from "../transactions/shared.tsx";
 
 const loadRecent = () => fetchRecentTransactions(6);
 
@@ -16,7 +17,15 @@ export function RecentSales({ version }: { version: number }) {
 
   return (
     <Card>
-      <CardHeader title="Recent transactions" description="The latest saved sales" />
+      <CardHeader
+        title="Recent transactions"
+        description="The latest saved sales"
+        action={
+          <ButtonLink to="/transactions" size="sm" variant="ghost">
+            View all
+          </ButtonLink>
+        }
+      />
       <CardBody>
         {status === "error" && <ErrorState message="Unable to load recent transactions." onRetry={reload} className="mb-3" />}
         {!data ? (
@@ -42,6 +51,7 @@ export function RecentSales({ version }: { version: number }) {
                 header: "Sale",
                 cell: (t) => (
                   <>
+                    {t.status === "reversed" && <StatusBadge status="reversed" />}
                     <span className="block font-semibold">{t.items.map((i) => `${i.productName} × ${i.quantity}${i.unitLabel ? ` ${i.unitLabel}` : ""}`).join(", ")}</span>
                     <span className="block text-xs text-faint">
                       {formatSaleTime(t.confirmedAt, data.timeZone)}

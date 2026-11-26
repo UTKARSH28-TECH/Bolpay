@@ -6,6 +6,7 @@ export function scopeToShop(Model, shopId) {
     create: async (doc, options) => (options ? (await Model.create([{ ...doc, shopId }], options))[0] : Model.create({ ...doc, shopId })),
     find: (filter, ...rest) => Model.find({ ...filter, shopId }, ...rest),
     findOne: (filter, ...rest) => Model.findOne({ ...filter, shopId }, ...rest),
+    count: (filter) => Model.countDocuments({ ...filter, shopId }),
     aggregate: (pipeline) => Model.aggregate([{ $match: { shopId } }, ...pipeline])
   };
 }

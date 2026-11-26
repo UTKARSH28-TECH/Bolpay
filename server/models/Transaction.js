@@ -30,7 +30,7 @@ const itemSchema = new mongoose.Schema(
 
 // What the shopkeeper says was received. Nothing is verified with a bank or gateway.
 export const PAYMENT_METHODS = ["cash", "upi", "card"];
-export const SALE_STATUSES = ["completed"]; // reversals are added in Phase 7
+export const SALE_STATUSES = ["completed", "reversed"];
 
 const paymentSchema = new mongoose.Schema(
   {
@@ -41,6 +41,19 @@ const paymentSchema = new mongoose.Schema(
   },
   { _id: false }
 );
+
+// The original sale stays as it was; these record what happened to it afterwards.
+const person = { userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" }, name: String };
+const reversalSchema = new mongoose.Schema({ requestId: String, reason: String, reversedAt: Date, reversedBy: person });
+// Money the shopkeeper says was handed back. Never verified with a bank.
+const refundSchema = new mongoose.Schema({
+  requestId: String,
+  method: { type: String, enum: PAYMENT_METHODS },
+  amountPaise: { type: Number, min: 1 },
+  reference: { type: String, default: "" },
+  recordedAt: Date,
+  recordedBy: person
+});
 
 const transactionSchema = new mongoose.Schema(
   {
@@ -64,7 +77,11 @@ const transactionSchema = new mongoose.Schema(
     discount: { type: { type: String, enum: ["amount", "percent"] }, value: Number, amountPaise: Number },
     payments: { type: [paymentSchema], default: undefined },
     shop: { name: String, phone: String, address: { line1: String, line2: String, city: String, state: String, pincode: String } }, // as it was
-    soldBy: { userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" }, name: String }
+    soldBy: { userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" }, name: String },
+
+    reversal: { type: reversalSchema, default: undefined },
+    refunds: { type: [refundSchema], default: undefined },
+    refundedPaise: { type: Number, min: 0 }
   },
   { timestamps: true } // createdAt, updatedAt
 );

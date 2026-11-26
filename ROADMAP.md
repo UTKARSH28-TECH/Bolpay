@@ -14,7 +14,8 @@ Each phase starts only after approval, and ends with passing tests, updated docs
 | 4 | Voice POS and real products | Done; real speech not yet tested |
 | 5 | Barcode scanner | Done (26 Nov 2026); automated and simulated checks only, real camera not yet tested |
 | 6 | Checkout and stock integrity | Done (26 Nov 2026); no real payment or printer tested |
-| 7–11 | See below | Not started |
+| 7 | Transactions and BolPay Recall | Done (27 Nov 2026); partial returns deferred; not tested by hand |
+| 8–11 | See below | Not started |
 
 ## Decisions to make early
 
@@ -99,6 +100,8 @@ Delivered: see [PHASE6_REPORT.md](PHASE6_REPORT.md), including stock deduction. 
 ### Phase 7 — BolPay Recall
 - Undo, correct and reverse eligible sales and stock adjustments; restore products; activity history; confirmations.
 - Analytics excludes reversed sales.
+
+Delivered: see [PHASE7_REPORT.md](PHASE7_REPORT.md): history, recall, full sale reversal, refund records. **Deferred:** partial returns, undoing stock adjustments, activity history.
 
 **Depends on:** Phases 3 and 6.
 

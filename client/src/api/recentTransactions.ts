@@ -5,6 +5,7 @@ export interface RecentTransaction {
   confirmedAt: string;
   total: number;
   saleNumber?: string;
+  status?: "reversed";
   items: Array<{ productName: string; quantity: number; subtotal: number; unitLabel?: string }>;
 }
 

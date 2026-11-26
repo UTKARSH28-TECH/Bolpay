@@ -17,7 +17,7 @@ const itemCount = { $map: { input: "$items", as: "i", in: { $cond: [{ $in: ["$$i
 
 export function buildDailyPipeline(start, end, timeZone) {
   return [
-    { $match: { confirmedAt: { $gte: start, $lt: end } } },
+    { $match: { confirmedAt: { $gte: start, $lt: end }, status: { $ne: "reversed" } } }, // older sales have no status
     {
       $facet: {
         summary: [

@@ -26,7 +26,7 @@ Related: [PRODUCT_MODEL.md](PRODUCT_MODEL.md), [API.md](API.md)
 - Stock can never go below zero. There is no override.
 - Stock changes only through these. `PUT /products/:id` refuses a `stock` field.
 - Only the shop owner may adjust. Deleted products cannot be adjusted.
-- A finalized sale deducts stock in the same transaction as the sale, as a `sale` movement ([PHASE6_REPORT.md](PHASE6_REPORT.md)). A sale that would take stock below zero is refused.
+- A finalized sale deducts stock in the same transaction as the sale, as a `sale` movement ([PHASE6_REPORT.md](PHASE6_REPORT.md)). A sale that would take stock below zero is refused. Reversing a sale adds the quantities back as `sale_reversal` movements ([PHASE7_REPORT.md](PHASE7_REPORT.md)).
 
 ## Stock movement history (`stockmovements`)
 

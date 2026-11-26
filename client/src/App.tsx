@@ -21,6 +21,8 @@ const InventoryPage = lazy(() => import("./pages/InventoryPage.tsx"));
 const ProductFormPage = lazy(() => import("./pages/ProductFormPage.tsx"));
 const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage.tsx"));
 const ScanPage = lazy(() => import("./pages/ScanPage.tsx"));
+const TransactionsPage = lazy(() => import("./pages/TransactionsPage.tsx"));
+const TransactionDetailPage = lazy(() => import("./pages/TransactionDetailPage.tsx"));
 const ReceiptPage = lazy(() => import("./pages/ReceiptPage.tsx"));
 const CustomerDisplayPage = lazy(() => import("./pages/CustomerDisplayPage.tsx"));
 
@@ -50,6 +52,9 @@ export default function App() {
                   <Route path="pos" element={<VoicePosPage />} />
                   <Route path="scan" element={<ScanPage />} />
                   <Route path="analytics" element={<AnalyticsPage />} />
+                  <Route path="transactions" element={<TransactionsPage />} />
+                  <Route path="transactions/:saleId" element={<TransactionDetailPage />} />
+                  <Route path="recall" element={<TransactionsPage recall />} />
                   <Route path="settings" element={<SettingsPage />} />
                   <Route path="inventory" element={<InventoryPage />} />
                   <Route path="inventory/new" element={<ProductFormPage />} />

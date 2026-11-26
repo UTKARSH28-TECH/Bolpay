@@ -65,6 +65,6 @@ One existing sign-out screen test failed once and passed in the three runs after
 - A receipt can be reopened from the Dashboard's recent sales only. There is no Transactions page.
 - The customer screen works in the same browser on the same computer, not on a customer's own phone.
 - Offline checkout is not possible. A reload loses the unsaved bill.
-- A wrong sale cannot be undone yet. Correct the stock with an adjustment; the sale stays in the figures.
+- A wrong sale could not be undone in this phase; Phase 7 added reversal ([PHASE7_REPORT.md](PHASE7_REPORT.md)).
 - The single-node replica set gives transactions, not redundancy. Keep backups.
 - UPI IDs are checked for shape only. A mistyped ID would send money elsewhere: verify it with a small payment.

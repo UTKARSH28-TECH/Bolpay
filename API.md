@@ -17,7 +17,10 @@ All paths are under `/api`. JSON in and out. Responses include `success`; failur
 | `PUT /shop/me` | session, owner | Create or replace my shop's details |
 | `GET /transactions?limit=1..50` | session, shop | Latest sales of my shop |
 | `POST /transactions` | session, shop | Checkout: save a sale and deduct stock |
-| `GET /transactions/:id` | session, shop | One sale of my shop, for its receipt |
+| `GET /transactions/history` | session, shop | Search and page through sales |
+| `GET /transactions/:id` | session, shop | One sale with its stock records |
+| `POST /transactions/:id/reversal` | owner | Reverse a whole sale |
+| `POST /transactions/:id/refunds` | owner | Record money handed back |
 | `GET /products/catalogue` | session, shop | Active products for Voice POS |
 | `GET /products/lookup?barcode=` | session, shop | Products carrying a barcode |
 | `GET /analytics/today` | session, shop | Today's figures for my shop |
@@ -71,6 +74,16 @@ Only `name` (2–80) and `category` are required. Categories: `kirana`, `snacks_
 | 503 `TRANSACTIONS_UNAVAILABLE` | MongoDB is not a replica set |
 
 `PUT /shop/me` also accepts `upiId` and `upiName`; when not sent they are kept.
+
+## History, reversal and refunds
+
+`GET /transactions/history` query, all optional: `number` (`12` or `S-000012`), `amount` (exact), `from`, `to` (`YYYY-MM-DD` in the shop's time zone), `method` (`cash`, `upi`, `card` = includes it; `split`), `status` (`completed`, `reversed`), `page`, `limit` (1–50, default 20). Answers `{ sales, total, page, limit, timeZone }`.
+
+`GET /transactions/:id` → `{ transaction, movements, reversible, reversalBlocked?, timeZone }`.
+
+Reversal: `{ "requestId", "reason" }` (3–200). 201, or 200 `repeated`; 409 `ALREADY_REVERSED` or `NOT_REVERSIBLE`.
+
+Refund: `{ "requestId", "method", "amount", "reference"? }`. 201, or 200 `repeated`; 409 `NOT_REVERSED`, `REFUND_TOO_LARGE` (`remaining`) or `IDEMPOTENCY_KEY_REUSED`.
 
 ## Sales
 

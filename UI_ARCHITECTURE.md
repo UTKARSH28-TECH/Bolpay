@@ -38,10 +38,12 @@ New code is TypeScript (`strict`). The NLP pipeline, speech hook and older helpe
 | `/scan` | Scan & Sell | Works (real camera untested) |
 | `/receipts/:id` | Printable receipt, without the app frame | Works (printing untested) |
 | `/display` | Customer screen, second window of the same browser | Works |
+| `/transactions`, `/transactions/:id` | Past sales, details, reversal, refunds | Works |
+| `/recall` | Quick bill finding | Works |
 | `/inventory`, `/inventory/new`, `/inventory/:id`, `/inventory/:id/edit` | Products and stock | Works (add and edit: owner) |
 | `/login`, `/register` | Sign in, create account | Signed-out only |
 | `/onboarding` | Shop setup | Signed in, no shop yet |
-| `/transactions`, `/customers`, `/suppliers`, `/expenses`, `/ask`, `/restock`, `/recall` | Information page | Not built |
+| `/customers`, `/suppliers`, `/expenses`, `/ask`, `/restock` | Information page | Not built |
 | anything else | Not found | |
 
 All pages except sign in and create account require a session; the application pages also require a shop (see [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md)).

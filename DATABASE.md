@@ -28,6 +28,9 @@ Fields and rules: [PRODUCT_MODEL.md](PRODUCT_MODEL.md). Indexes: `{ shopId, isDe
 ### Checkout fields (Phase 6)
 `transactions` gained `status`, `saleNumber`, `subtotalPaise`, `discount`, `payments`, `shop`, `soldBy`, and `items[].stockMovementId` (`schemaVersion` 3); unique index on (`shopId`, `saleNumber`). Older sales do not have these and were not changed. `shops` gained `upiId`, `upiName`. `stockmovements` gained type `sale` and `saleId`.
 
+### Reversal fields (Phase 7)
+`transactions.status` can be `reversed`, with `reversal` (`reason`, `reversedAt`, `reversedBy`, request id), `refunds[]` (`method`, `amountPaise`, `reference`, `recordedAt`, `recordedBy`, request id) and `refundedPaise`. `stockmovements` gained type `sale_reversal`, `reversalId`, and an index on (`shopId`, `saleId`). Nothing is deleted.
+
 ### counters
 One document per shop: `shopId` (unique), `seq`, the last sale number used.
 

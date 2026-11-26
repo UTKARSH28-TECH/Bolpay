@@ -20,6 +20,18 @@ function Receipt({ sale, timeZone }: { sale: Sale; timeZone: string }) {
 
   return (
     <article aria-label="Receipt" className="mx-auto w-full max-w-sm rounded-2xl border border-line bg-white p-6 text-sm text-black shadow-card print:max-w-none print:border-0 print:p-0 print:shadow-none">
+      {sale.status === "reversed" && sale.reversal && (
+        <div role="note" className="mb-3 border-2 border-black p-2 text-center">
+          <p className="text-base font-extrabold">SALE REVERSED</p>
+          <p className="text-xs">{new Date(sale.reversal.reversedAt).toLocaleString("en-IN", { timeZone, dateStyle: "medium", timeStyle: "short" })}</p>
+          {sale.refunds?.map((r) => (
+            <p key={r._id} className="text-xs">
+              Refund recorded by the shop: {money(r.amountPaise)} ({METHOD_NAMES[r.method]})
+            </p>
+          ))}
+          {!sale.refunds?.length && <p className="text-xs">No refund recorded.</p>}
+        </div>
+      )}
       <header className="text-center">
         <h1 className="text-lg font-extrabold">{sale.shop?.name || "Sale receipt"}</h1>
         {addressLine && <p>{addressLine}</p>}
@@ -115,9 +127,12 @@ export default function ReceiptPage() {
 
   return (
     <main className="min-h-screen p-4 print:p-0">
-      <div className="mx-auto mb-3 flex max-w-sm justify-between gap-2 print:hidden">
+      <div className="mx-auto mb-3 flex max-w-sm flex-wrap justify-between gap-2 print:hidden">
         <ButtonLink to="/pos" variant="secondary" icon={<ArrowLeft className="size-4" aria-hidden />}>
           Back to billing
+        </ButtonLink>
+        <ButtonLink to={`/transactions/${saleId}`} variant="ghost">
+          Sale details
         </ButtonLink>
         <Button onClick={() => window.print()} disabled={!data} icon={<Printer className="size-4" aria-hidden />}>
           Print

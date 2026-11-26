@@ -1,11 +1,23 @@
-// One finalized sale, for its receipt. Saving a sale is in transactions.js.
+// Past sales: search, details, reversal and refunds. Checking out is in transactions.js.
 import type { Method } from "../checkout/checkout.ts";
 import { call } from "./account.ts";
 import { apiFetch } from "./apiFetch.js";
+import type { Movement } from "./products.ts";
+
+export interface Refund {
+  _id: string;
+  method: Method;
+  amountPaise: number;
+  reference: string;
+  recordedAt: string;
+  recordedBy?: { name: string };
+}
 
 export interface Sale {
   _id: string;
   saleNumber?: string;
+  /** Absent on sales saved before checkout existed. */
+  status?: "completed" | "reversed";
   confirmedAt: string;
   items: Array<{ productId: string; productName: string; quantity: number; unitPrice: number; subtotal: number; unitLabel?: string }>;
   total: number;
@@ -15,6 +27,53 @@ export interface Sale {
   payments?: Array<{ method: Method; amountPaise: number; reference: string; status: "recorded" | "marked_received" }>;
   shop?: { name: string; phone: string; address: { line1?: string; line2?: string; city?: string; state?: string; pincode?: string } };
   soldBy?: { name: string };
+  reversal?: { reason: string; reversedAt: string; reversedBy?: { name: string } };
+  refunds?: Refund[];
+  refundedPaise?: number;
 }
 
-export const getSale = (id: string) => call<{ transaction: Sale; timeZone: string }>(apiFetch, "GET", `/api/transactions/${encodeURIComponent(id)}`);
+export interface SaleDetail {
+  transaction: Sale;
+  timeZone: string;
+  movements: Movement[];
+  reversible: boolean;
+  reversalBlocked?: string;
+}
+
+export interface SaleRow {
+  id: string;
+  saleNumber?: string;
+  confirmedAt: string;
+  total: number;
+  discount: number;
+  payments: Array<{ method: Method; amount: number }>;
+  status: "completed" | "reversed";
+  beforeCheckout: boolean;
+  refunded: number;
+  itemCount: number;
+  itemNames: string[];
+}
+
+export interface SaleQuery {
+  number?: string;
+  amount?: string;
+  from?: string;
+  to?: string;
+  method?: string;
+  status?: string;
+  page?: number;
+  limit?: number;
+}
+
+export function searchSales(query: SaleQuery) {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== "") search.set(key, String(value));
+  return call<{ sales: SaleRow[]; total: number; page: number; limit: number; timeZone: string }>(apiFetch, "GET", `/api/transactions/history?${search}`);
+}
+
+const one = (id: string) => `/api/transactions/${encodeURIComponent(id)}`;
+
+export const getSale = (id: string) => call<SaleDetail>(apiFetch, "GET", one(id));
+export const reverseSale = (id: string, input: { requestId: string; reason: string }) => call<{ transaction: Sale; repeated?: boolean }>(apiFetch, "POST", `${one(id)}/reversal`, input);
+export const recordRefund = (id: string, input: { requestId: string; method: Method; amount: number; reference: string }) =>
+  call<{ transaction: Sale; repeated?: boolean }>(apiFetch, "POST", `${one(id)}/refunds`, input);
