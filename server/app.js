@@ -12,7 +12,7 @@ export function createApp({ Transaction, isDbConnected, timeZone = DEFAULT_TIME_
     res.status(connected ? 200 : 503).json({ success: connected, database: connected ? "connected" : "disconnected" });
   });
 
-  app.use("/api/transactions", createTransactionsRouter({ Transaction, isDbConnected }));
+  app.use("/api/transactions", createTransactionsRouter({ Transaction, isDbConnected, timeZone }));
   app.use("/api/analytics", createAnalyticsRouter({ Transaction, isDbConnected, timeZone }));
 
   app.use((req, res) => res.status(404).json({ success: false, error: "Not found." }));

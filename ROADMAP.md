@@ -8,7 +8,7 @@ Each phase starts only after approval, and ends with passing tests, updated docs
 | Phase | Name | Status |
 |---|---|---|
 | 0 | Audit and roadmap | Done |
-| 1 | Premium UI foundation | Waiting for approval |
+| 1 | Premium UI foundation | Done (26 Nov 2026), awaiting review |
 | 2–11 | See below | Not started |
 
 ## Decisions to make early
@@ -35,6 +35,8 @@ These shape data that is expensive to change later.
 - Move the existing voice and analytics screens into the shell with the same behaviour.
 - Unbuilt modules show honest "not built yet" states. No invented figures.
 - README with setup instructions.
+- Added by the Phase 1 brief: dashboard with recent transactions (new read-only `GET /api/transactions`), [UI_ARCHITECTURE.md](UI_ARCHITECTURE.md), [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+- The full Transactions page stays planned for Phase 7.
 
 **Done when:** existing tests and the build pass, the sale flow works as before, and screens are usable at phone and desktop widths by keyboard.
 

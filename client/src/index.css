@@ -1,1 +1,92 @@
 @import "tailwindcss";
+
+/*
+ * Design tokens. Components use only the semantic names (bg-surface, text-ink, ...).
+ * A dark theme can be added later by redefining the --bp-* values under [data-theme="dark"].
+ */
+:root {
+  --bp-canvas: #f5f7f5;
+  --bp-surface: #ffffff;
+  --bp-subtle: #eef2f0;
+  --bp-line: #e1e7e4;
+  --bp-line-strong: #c9d3ce;
+  --bp-ink: #0f1d1a;
+  --bp-muted: #4f605a;
+  --bp-faint: #5f6e68;
+  --bp-brand: #0f766e;
+  --bp-brand-strong: #115e59;
+  --bp-brand-soft: #e3f3f0;
+  --bp-accent: #f2a33a;
+  --bp-success: #166534;
+  --bp-success-soft: #e5f5ea;
+  --bp-warning: #92400e;
+  --bp-warning-soft: #fdf2e0;
+  --bp-danger: #b42318;
+  --bp-danger-soft: #fdeceb;
+  --bp-nav: #0b201d;
+  --bp-nav-hover: #14332e;
+  --bp-nav-ink: #f2f7f5;
+  --bp-nav-muted: #9db5ae;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-canvas: var(--bp-canvas);
+  --color-surface: var(--bp-surface);
+  --color-subtle: var(--bp-subtle);
+  --color-line: var(--bp-line);
+  --color-line-strong: var(--bp-line-strong);
+  --color-ink: var(--bp-ink);
+  --color-muted: var(--bp-muted);
+  --color-faint: var(--bp-faint);
+  --color-brand: var(--bp-brand);
+  --color-brand-strong: var(--bp-brand-strong);
+  --color-brand-soft: var(--bp-brand-soft);
+  --color-accent: var(--bp-accent);
+  --color-success: var(--bp-success);
+  --color-success-soft: var(--bp-success-soft);
+  --color-warning: var(--bp-warning);
+  --color-warning-soft: var(--bp-warning-soft);
+  --color-danger: var(--bp-danger);
+  --color-danger-soft: var(--bp-danger-soft);
+  --color-nav: var(--bp-nav);
+  --color-nav-hover: var(--bp-nav-hover);
+  --color-nav-ink: var(--bp-nav-ink);
+  --color-nav-muted: var(--bp-nav-muted);
+
+  --font-sans: "Plus Jakarta Sans Variable", "Noto Sans Devanagari Variable", system-ui, sans-serif;
+  --shadow-card: 0 1px 2px rgb(15 29 26 / 0.05), 0 1px 1px rgb(15 29 26 / 0.03);
+  --shadow-pop: 0 12px 32px -8px rgb(15 29 26 / 0.18), 0 2px 6px rgb(15 29 26 / 0.08);
+}
+
+@layer base {
+  body {
+    background: var(--bp-canvas);
+    color: var(--bp-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--bp-brand);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@keyframes bp-shimmer {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

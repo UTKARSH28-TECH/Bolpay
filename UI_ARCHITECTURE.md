@@ -1,0 +1,95 @@
+# BolPay — UI Architecture (Phase 1)
+
+Related: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [ROADMAP.md](ROADMAP.md)
+
+## Stack
+
+React 19, Vite 8, Tailwind 4, Recharts 3, React Router 7, Framer Motion, lucide-react icons, self-hosted fonts.
+New code is TypeScript (`strict`). The NLP pipeline, speech hook, API helpers and analytics helpers remain unchanged JavaScript (`allowJs`).
+
+## Folders (`client/src`)
+
+| Path | Contents |
+|---|---|
+| `main.tsx`, `App.tsx` | Entry point; providers and routes |
+| `config/navigation.ts` | The single list of pages: sidebar, search, titles and planned-module text |
+| `components/ui/` | Reusable, feature-independent components |
+| `components/layout/` | App shell, sidebar, top bar, page search |
+| `components/charts/` | Chart wrappers |
+| `features/sales/` | Sale state and the Voice POS panels |
+| `features/dashboard/` | Stat cards, top products, recent sales |
+| `pages/` | One component per route |
+| `lib/` | `cn` (class names), `useResource` (load, reload, error) |
+| `nlp/`, `speech/`, `api/`, `analytics/` | Existing logic. `api/recentTransactions.ts` is the only addition |
+| `test/` | Component tests |
+
+## Routes
+
+| Path | Page | State |
+|---|---|---|
+| `/` | Dashboard | Works |
+| `/pos` | Voice POS | Works |
+| `/analytics` | Today's analytics | Works (today only) |
+| `/scan`, `/transactions`, `/inventory`, `/customers`, `/suppliers`, `/expenses`, `/ask`, `/restock`, `/recall`, `/settings` | Information page | Not built |
+| anything else | Not found | |
+
+Dashboard, Voice POS and Analytics are loaded lazily.
+
+## Application shell
+
+- Wide screens (1024 px and up): fixed sidebar. Smaller: a menu button opens the same navigation in a modal drawer.
+- Top bar: page search (Ctrl/Cmd+K; searches **pages only**), notifications (empty, no source yet), shop profile (placeholder until Phase 2).
+- Skip-to-content link; the document title follows the route.
+
+## Sale state
+
+`features/sales/SaleSession.tsx` sits above the router, so the transcript, typed text, language and confirmations survive navigation.
+
+- A new transcript starts a new draft with no confirmations or save status (same rule as before).
+- A save result applies only to the draft that was saved.
+- A second click while saving is ignored. This is a UI guard, **not** server-side duplicate protection (still planned for Phase 4).
+- The state is in memory: a page reload clears it.
+- `savedVersion` increases after each save so figures reload.
+
+## Data
+
+| Data | Source |
+|---|---|
+| Today's totals, hourly sales, top products | `GET /api/analytics/today` (existing) |
+| Recent transactions | `GET /api/transactions?limit=n` (new) |
+| Save a sale | `POST /api/transactions` (existing, unchanged) |
+
+There is no mock data. When a request fails, figures show "—" or the last loaded values with an error message.
+
+### `GET /api/transactions`
+
+Read-only. `limit` is 1–50 (default 5). Newest first by `confirmedAt`.
+
+```json
+{ "success": true, "timeZone": "Asia/Kolkata",
+  "transactions": [{ "id": "…", "confirmedAt": "…", "total": 55,
+    "items": [{ "productName": "Tea", "quantity": 1, "subtotal": 10 }] }] }
+```
+
+Errors: 400 bad `limit`, 503 database unavailable, 500 generic. Transcripts and match scores are not returned.
+No schema change. Like the other endpoints it has no authentication until Phase 2.
+
+## Behaviour changes from the old UI
+
+1. Leaving Voice POS stops the microphone (the words heard are kept). Before, switching tabs left it listening.
+2. "Clear" asks for confirmation if you had confirmed or chosen products by hand and not saved.
+3. The old Analytics tab is now the Analytics page; its figures also appear on the Dashboard.
+4. Each screen has its own address, so reload and back/forward work.
+
+## Adding a module
+
+1. Build the page in `pages/` and its parts in `features/<name>/`.
+2. Add the route in `App.tsx`.
+3. Remove the item's `planned` block in `config/navigation.ts`.
+4. Reuse `components/ui/` before creating new controls.
+
+Deploying later needs the web server to serve `index.html` for unknown paths.
+
+## Tests
+
+`npm test` runs `node --test` for `*.test.js` (parser, save logic, helpers) and Vitest for `*.test.tsx` (shell, navigation, sale flow with a stubbed network and speech API). `npm run typecheck` checks types.
