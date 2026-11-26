@@ -1,4 +1,4 @@
-import { Boxes, Plus } from "lucide-react";
+import { Boxes, Plus, ScanLine } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { ButtonLink } from "../components/ui/Button.tsx";
 import { Card } from "../components/ui/Card.tsx";
@@ -25,7 +25,15 @@ export default function VoicePosPage() {
 
   return (
     <>
-      <PageHeader title="Voice POS" description="Speak or type a sale in English, Hinglish or Hindi" />
+      <PageHeader
+        title="Voice POS"
+        description="Speak or type a sale in English, Hinglish or Hindi"
+        actions={
+          <ButtonLink to="/scan" variant="secondary" icon={<ScanLine className="size-4" aria-hidden />}>
+            Scan & Sell
+          </ButtonLink>
+        }
+      />
 
       {status === "error" && <ErrorState message="Unable to load your products. Voice POS needs them to build a bill." onRetry={loadCatalogue} className="mb-4" />}
 

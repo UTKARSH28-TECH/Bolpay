@@ -20,6 +20,7 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage.tsx"));
 const InventoryPage = lazy(() => import("./pages/InventoryPage.tsx"));
 const ProductFormPage = lazy(() => import("./pages/ProductFormPage.tsx"));
 const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage.tsx"));
+const ScanPage = lazy(() => import("./pages/ScanPage.tsx"));
 
 /** Needs a router around it (see main.tsx). */
 export default function App() {
@@ -42,6 +43,7 @@ export default function App() {
                 <Route element={<AppShell />}>
                   <Route index element={<DashboardPage />} />
                   <Route path="pos" element={<VoicePosPage />} />
+                  <Route path="scan" element={<ScanPage />} />
                   <Route path="analytics" element={<AnalyticsPage />} />
                   <Route path="settings" element={<SettingsPage />} />
                   <Route path="inventory" element={<InventoryPage />} />

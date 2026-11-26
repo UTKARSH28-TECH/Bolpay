@@ -30,13 +30,7 @@ export const NAV_GROUPS = ["Main", "Management", "Intelligence", "System"] as co
 export const NAV_ITEMS: NavItem[] = [
   { path: "/", label: "Dashboard", group: "Main", icon: LayoutDashboard },
   { path: "/pos", label: "Voice POS", group: "Main", icon: Mic },
-  {
-    path: "/scan",
-    label: "Scan & Sell",
-    group: "Main",
-    icon: ScanLine,
-    planned: { phase: 5, summary: "Sell by scanning product barcodes with the camera.", features: ["EAN, UPC and Code 128 scanning", "Manual barcode entry", "Register unknown products"] }
-  },
+  { path: "/scan", label: "Scan & Sell", group: "Main", icon: ScanLine },
   {
     path: "/transactions",
     label: "Transactions",

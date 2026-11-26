@@ -40,6 +40,17 @@ function useSaleState(defaultLang: string) {
     );
   }, []);
 
+  /** Puts one product's latest details into the loaded catalogue (after a scan or a new registration). */
+  const upsertProduct = useCallback((product: CatalogueProduct) => {
+    setCatalogue((c) => {
+      if (!c.products) return c;
+      const { id, name, aliases, sku, barcode, unit, customUnit, unitLabel, sellingPrice, stock } = product;
+      const latest = { id, name, aliases, sku, barcode, unit, customUnit, unitLabel, sellingPrice, stock };
+      const known = c.products.some((p) => p.id === id);
+      return { ...c, products: known ? c.products.map((p) => (p.id === id ? latest : p)) : [...c.products, latest] };
+    });
+  }, []);
+
   const products = catalogue.products;
   const busy = speech.status !== "idle";
 
@@ -100,7 +111,7 @@ function useSaleState(defaultLang: string) {
     dispatch({ type: "clear" });
   }, [reset]);
 
-  return { speech, lang, setLang, manualText, setManualText, submitTyped, busy, catalogue, loadCatalogue, cart, dispatch, view, save, clear, savedVersion };
+  return { speech, lang, setLang, manualText, setManualText, submitTyped, busy, catalogue, loadCatalogue, upsertProduct, cart, dispatch, view, save, clear, savedVersion };
 }
 
 const SaleContext = createContext<ReturnType<typeof useSaleState> | null>(null);

@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { flushPending, movementFor, STOCK_FILTERS } from "../services/inventory.js";
 import { publicProduct } from "../services/productViews.js";
 import { normalizeAlias, validateProduct } from "../validation/validateProduct.js";
+import { barcodeVariants, normalizeBarcode } from "../services/barcode.js";
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
@@ -50,16 +51,27 @@ export function createProductsRouter({ Product, StockMovement }) {
     });
   }
 
+  /** The fields a bill needs. No purchase cost. */
+  const sellable = (p) => {
+    const { id, name, aliases, sku, barcode, unit, customUnit, unitLabel, sellingPrice, stock } = publicProduct(p, { includeCost: false });
+    return { id, name, aliases, sku, barcode, unit, customUnit, unitLabel, sellingPrice, stock };
+  };
+
+  // Barcode scan: this shop's products only. An exact code wins; otherwise the UPC-A / EAN-13 twin.
+  // An unknown code is an ordinary answer (empty list), not an error.
+  router.get("/lookup", async (req, res) => {
+    const code = normalizeBarcode(req.query.barcode);
+    if (!code) return invalid(res, { barcode: "Enter 3 to 64 letters, numbers or symbols." });
+    const found = await Product.find({ shopId: req.auth.shopId, isDeleted: false, barcode: { $in: barcodeVariants(code) } }).sort({ name: 1 });
+    const exact = found.filter((p) => p.barcode === code);
+    const matches = (exact.length ? exact : found).map((p) => ({ ...sellable(p), status: p.status }));
+    res.json({ success: true, barcode: code, matches });
+  });
+
   // Everything Voice POS needs to match and price a bill. No purchase costs.
   router.get("/catalogue", async (req, res) => {
     const products = await Product.find({ shopId: req.auth.shopId, isDeleted: false, status: "active" }).sort({ name: 1 }).limit(5000);
-    res.json({
-      success: true,
-      products: products.map((p) => {
-        const { id, name, aliases, sku, barcode, unit, customUnit, unitLabel, sellingPrice, stock } = publicProduct(p, { includeCost: false });
-        return { id, name, aliases, sku, barcode, unit, customUnit, unitLabel, sellingPrice, stock };
-      })
-    });
+    res.json({ success: true, products: products.map(sellable) });
   });
 
   router.get("/", async (req, res) => {

@@ -118,6 +118,11 @@ export const restoreProduct = (id: string) => call<{ product: Product }>(apiFetc
 /** Everything Voice POS needs: all active products of the shop. */
 export const getCatalogue = () => call<{ products: CatalogueProduct[] }>(apiFetch, "GET", "/api/products/catalogue");
 
+export type BarcodeMatch = CatalogueProduct & { status: "active" | "inactive" };
+/** This shop's products carrying a barcode; an empty list when none does. */
+export const lookupBarcode = (barcode: string) =>
+  call<{ barcode: string; matches: BarcodeMatch[] }>(apiFetch, "GET", `/api/products/lookup?barcode=${encodeURIComponent(barcode)}`);
+
 export const getOverview = () => call<{ overview: Overview }>(apiFetch, "GET", "/api/inventory");
 export const getHistory = (query: { productId?: string; page?: number; limit?: number }) =>
   call<{ movements: Movement[]; total: number; page: number; limit: number }>(apiFetch, "GET", `/api/inventory/history${queryString(query)}`);

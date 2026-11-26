@@ -18,6 +18,7 @@ All paths are under `/api`. JSON in and out. Responses include `success`; failur
 | `GET /transactions?limit=1..50` | session, shop | Latest sales of my shop |
 | `POST /transactions` | session, shop | Save a sale (server-priced) |
 | `GET /products/catalogue` | session, shop | Active products for Voice POS |
+| `GET /products/lookup?barcode=` | session, shop | Products carrying a barcode |
 | `GET /analytics/today` | session, shop | Today's figures for my shop |
 | `GET /products`, `GET /products/:id` | session, shop | List, search, details |
 | `POST /products`, `PUT /products/:id` | owner | Create, edit |
@@ -78,6 +79,10 @@ Only `name` (2–80) and `category` are required. Categories: `kirana`, `snacks_
 ## Catalogue
 
 `GET /products/catalogue` returns `{ products }`: `id`, `name`, `aliases`, `sku`, `barcode`, `unit`, `customUnit`, `unitLabel`, `sellingPrice`, `stock`. Active products only; no purchase cost; at most 5,000.
+
+## Barcode lookup
+
+`GET /products/lookup?barcode=…` → `{ barcode, matches }`. Spaces are removed; 3–64 printable characters, else 400. Only this shop's non-deleted products. A UPC-A also matches its EAN-13 form (leading zero); exact matches take priority. Each match has the catalogue fields plus `status` (`active` or `inactive`). An unknown barcode is `matches: []`, not an error.
 
 ## Recent sales and analytics
 

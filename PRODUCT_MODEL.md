@@ -44,5 +44,8 @@ Allowed only while stock is 0, so that 5 kg cannot silently become 5 g. Set the 
 - **Deleted products release their codes.** Another product may then use them. Restoring the deleted product is refused (409) while its code is taken; change the other product's code first.
 - Product names do not have to be unique.
 
+## Barcode scanning
+Scan & Sell matches `barcode` exactly (with the UPC-A / EAN-13 equivalence in [BARCODE_SCANNER.md](BARCODE_SCANNER.md)). Enter the number printed under the bars.
+
 ## Voice aliases
 Used by Voice POS to match speech, and searchable. For Hindi speech mode, add the Devanagari spelling as an alias. Saving an alias that another product also uses is allowed but returns `aliasWarnings`, because Voice POS will have to ask which product was meant.

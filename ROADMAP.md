@@ -11,8 +11,9 @@ Each phase starts only after approval, and ends with passing tests, updated docs
 | 1 | Premium UI foundation | Done |
 | 2 | Authentication, shop profile, database foundation | Done |
 | 3 | Product catalogue and inventory | Done |
-| 4 | Voice POS and real products | Done (26 Nov 2026); real speech not yet tested |
-| 5–11 | See below | Not started |
+| 4 | Voice POS and real products | Done; real speech not yet tested |
+| 5 | Barcode scanner | Done (26 Nov 2026); automated and simulated checks only, real camera not yet tested |
+| 6–11 | See below | Not started |
 
 ## Decisions to make early
 
@@ -80,6 +81,8 @@ Original plan:
 ### Phase 5 — Barcode scanner
 - EAN/UPC and Code 128, manual entry, duplicate-scan guard, torch and camera switch where supported.
 - Unknown-product registration, inventory and audit scanning.
+
+Delivered: see [BARCODE_SCANNER.md](BARCODE_SCANNER.md). **Not built:** inventory and audit scanning (not in the Phase 5 brief; unscheduled) and UPC-E (library defect).
 
 **Depends on:** Phases 3 and 4 (shared cart). **Note:** phone cameras need HTTPS; `localhost` is the only plain-HTTP exception.
 

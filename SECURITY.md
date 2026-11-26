@@ -1,6 +1,6 @@
 # BolPay — Security
 
-State after Phase 4. This is a college project that has not had an independent security review. Do not expose it to the public internet as it stands.
+State after Phase 5. This is a college project that has not had an independent security review. Do not expose it to the public internet as it stands.
 
 ## In place
 
@@ -43,6 +43,7 @@ Most of these have automated tests in `server/test`; the network binding and Git
 
 **Data**
 - Matching runs in the browser: the server controls price, units and ownership, but not which product the shopkeeper chose.
+- Camera frames are decoded in the browser and are not uploaded or stored.
 - Anyone signed in to a shop can record sales; sales cannot yet be corrected or reversed.
 - Product writes and stock adjustments are not rate limited.
 - Duplicate protection covers retries of one bill; re-entering a bill after a page reload creates a new sale.

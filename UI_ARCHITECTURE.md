@@ -22,6 +22,7 @@ New code is TypeScript (`strict`). The NLP pipeline, speech hook and older helpe
 | `lib/` | `cn` (class names), `useResource` (load, reload, error) |
 | `nlp/` | Speech text parser (extended in Phase 4) |
 | `voice/` | Shop matching, unit rules, the bill |
+| `scan/` | Camera, duplicate suppression, barcode lookup flow |
 | `speech/`, `api/`, `analytics/` | Speech hook, API calls, formatting |
 | `test/` | Component tests |
 
@@ -33,10 +34,11 @@ New code is TypeScript (`strict`). The NLP pipeline, speech hook and older helpe
 | `/pos` | Voice POS | Works |
 | `/analytics` | Today's analytics | Works (today only) |
 | `/settings` | Shop profile and account | Works |
+| `/scan` | Scan & Sell | Works (real camera untested) |
 | `/inventory`, `/inventory/new`, `/inventory/:id`, `/inventory/:id/edit` | Products and stock | Works (add and edit: owner) |
 | `/login`, `/register` | Sign in, create account | Signed-out only |
 | `/onboarding` | Shop setup | Signed in, no shop yet |
-| `/scan`, `/transactions`, `/customers`, `/suppliers`, `/expenses`, `/ask`, `/restock`, `/recall` | Information page | Not built |
+| `/transactions`, `/customers`, `/suppliers`, `/expenses`, `/ask`, `/restock`, `/recall` | Information page | Not built |
 | anything else | Not found | |
 
 All pages except sign in and create account require a session; the application pages also require a shop (see [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md)).

@@ -2,7 +2,6 @@ import { BarChart3, Mic, RefreshCw, ScanLine } from "lucide-react";
 import { formatDisplayDate } from "../analytics/helpers.js";
 import { fetchTodayAnalytics } from "../api/analytics.js";
 import { HourlyChart } from "../components/charts/HourlyChart.tsx";
-import { Badge } from "../components/ui/Badge.tsx";
 import { Button, ButtonLink } from "../components/ui/Button.tsx";
 import { Card, CardBody, CardHeader } from "../components/ui/Card.tsx";
 import { PageHeader } from "../components/ui/PageHeader.tsx";
@@ -54,8 +53,8 @@ export default function DashboardPage() {
             <ButtonLink to="/analytics" variant="secondary" size="lg" className="!justify-start" icon={<BarChart3 className="size-5" aria-hidden />}>
               View analytics
             </ButtonLink>
-            <ButtonLink to="/scan" variant="ghost" size="lg" className="!justify-start" icon={<ScanLine className="size-5" aria-hidden />}>
-              Scan & Sell <Badge>Soon</Badge>
+            <ButtonLink to="/scan" variant="secondary" size="lg" className="!justify-start" icon={<ScanLine className="size-5" aria-hidden />}>
+              Scan & Sell
             </ButtonLink>
           </CardBody>
         </Card>

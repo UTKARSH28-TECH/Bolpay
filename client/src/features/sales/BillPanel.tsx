@@ -100,7 +100,7 @@ export function BillPanel({ products }: { products: CatalogueProduct[] }) {
       />
       <CardBody>
         {view.lines.length === 0 ? (
-          <EmptyState icon={<ShoppingCart className="size-5" aria-hidden />} title="No items yet" description="Speak, type or search to add products." />
+          <EmptyState icon={<ShoppingCart className="size-5" aria-hidden />} title="No items yet" description="Speak, scan, type or search to add products." />
         ) : (
           <ul aria-label="Bill items" aria-live="polite" className="divide-y divide-line">
             {view.lines.map((entry) => (
