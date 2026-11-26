@@ -1,3 +1,5 @@
+import { apiFetch } from "./apiFetch.js";
+
 export interface RecentTransaction {
   id: string;
   confirmedAt: string;
@@ -15,7 +17,7 @@ export async function fetchRecentTransactions(limit = 5): Promise<RecentTransact
   const failure = "Unable to load recent transactions.";
   let data: any = null;
   try {
-    const res = await fetch(`/api/transactions?limit=${limit}`);
+    const res = await apiFetch(`/api/transactions?limit=${limit}`);
     data = res.ok ? await res.json() : null;
   } catch {
     throw new Error(failure);

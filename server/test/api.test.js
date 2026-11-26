@@ -6,6 +6,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createApp } from "../app.js";
+import { testAuth } from "./helpers/testAuth.js";
 import { connectDatabase } from "../config/database.js";
 
 const saved = [];
@@ -19,7 +20,7 @@ const stubModel = {
 
 let server, base, dbUp = true;
 before(async () => {
-  const app = createApp({ Transaction: stubModel, isDbConnected: () => dbUp });
+  const app = createApp({ Transaction: stubModel, isDbConnected: () => dbUp, authenticate: testAuth });
   server = app.listen(0);
   base = `http://127.0.0.1:${server.address().port}`;
 });

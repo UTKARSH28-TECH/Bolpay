@@ -94,13 +94,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: RotateCcw,
     planned: { phase: 7, summary: "Undo and correct mistakes without erasing history.", features: ["Reverse eligible sales", "Restore products", "Activity history"] }
   },
-  {
-    path: "/settings",
-    label: "Settings",
-    group: "System",
-    icon: Settings,
-    planned: { phase: 2, summary: "Shop profile, UPI details, users and preferences.", features: ["Shop profile and sign-in", "UPI and payment settings", "Language and stock settings"] }
-  }
+  { path: "/settings", label: "Settings", group: "System", icon: Settings }
 ];
 
 /** Pages matching a search query, by label or group. */

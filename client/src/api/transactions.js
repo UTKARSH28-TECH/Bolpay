@@ -1,4 +1,5 @@
 // Talks to the Express API. The NLP result is only SENT here after the user has confirmed it.
+import { apiFetch } from "./apiFetch.js";
 
 /** True only when every item is identified (accepted by the parser, or confirmed/picked by the user). */
 export function canSaveSale(items, total, pending) {
@@ -49,7 +50,7 @@ export function buildTransactionPayload(transcript, items, total) {
 export async function saveTransaction(payload) {
   let res;
   try {
-    res = await fetch("/api/transactions", {
+    res = await apiFetch("/api/transactions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -67,6 +68,7 @@ export async function saveTransaction(payload) {
 
   if (res.ok && data?.success) return data.transaction;
   if (!data) throw new Error("Could not connect to the server.");
+  if (res.status === 401) throw new Error("Your sign-in has ended, so this sale was not saved. Sign in and record it again.");
   if (res.status === 503) throw new Error("The database is unavailable right now. Please try again shortly.");
   if (res.status === 400) throw new Error("The server rejected this sale as invalid. Please review the items.");
   throw new Error("Could not save the sale. Please try again.");

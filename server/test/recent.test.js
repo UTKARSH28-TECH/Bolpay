@@ -3,6 +3,7 @@ import { test, describe, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import { createApp } from "../app.js";
+import { testAuth, TEST_SHOP_ID } from "./helpers/testAuth.js";
 import { connectDatabase, disconnectDatabase, isDatabaseConnected } from "../config/database.js";
 import { Transaction } from "../models/Transaction.js";
 import { parseLimit } from "../services/recentTransactions.js";
@@ -46,7 +47,7 @@ describe("GET /api/transactions (stub model)", () => {
   };
 
   before(() => {
-    server = createApp({ Transaction: stub, isDbConnected: () => up }).listen(0);
+    server = createApp({ Transaction: stub, isDbConnected: () => up, authenticate: testAuth }).listen(0);
     base = `http://127.0.0.1:${server.address().port}`;
   });
   after(() => server.close());
@@ -65,6 +66,7 @@ describe("GET /api/transactions (stub model)", () => {
       { id: "abc123", confirmedAt: "2026-10-08T05:00:00.000Z", total: 20, items: [{ productName: "Tea", quantity: 2, subtotal: 20 }] }
     ]);
     assert.deepEqual(seen.sort, { confirmedAt: -1, _id: -1 });
+    assert.deepEqual(seen.filter, { shopId: TEST_SHOP_ID });
     assert.equal(seen.limit, 3);
   });
 
@@ -92,9 +94,10 @@ const uri = process.env.MONGODB_TEST_URI;
 test("REAL MongoDB: latest sales come back first and the limit applies", { skip: uri ? false : "MONGODB_TEST_URI not set" }, async () => {
   await connectDatabase(uri, { dbName: `bolpay_test_recent_${Date.now()}` });
   assert.ok(mongoose.connection.name.startsWith("bolpay_test_"), "refusing to touch a non-test database");
-  const server = createApp({ Transaction, isDbConnected: isDatabaseConnected }).listen(0);
+  const server = createApp({ Transaction, isDbConnected: isDatabaseConnected, authenticate: testAuth }).listen(0);
   try {
     const sale = (total, day) => ({
+      shopId: TEST_SHOP_ID,
       transcript: "test",
       total,
       confirmedAt: new Date(`2026-10-0${day}T05:00:00Z`),

@@ -1,9 +1,13 @@
 import { Router } from "express";
 import { validateSale } from "../validation/validateSale.js";
 import { getRecentTransactions, MAX_LIMIT, parseLimit } from "../services/recentTransactions.js";
+import { scopeToShop } from "../services/shopScope.js";
 import { DEFAULT_TIME_ZONE } from "../services/businessDay.js";
 
-/** `Transaction` (the model) and `isDbConnected` are injected so the route can be tested. */
+/**
+ * `Transaction` (the model) and `isDbConnected` are injected so the route can be tested.
+ * Must be mounted behind authentication: req.auth.shopId decides which shop's data is used.
+ */
 export function createTransactionsRouter({ Transaction, isDbConnected, timeZone = DEFAULT_TIME_ZONE }) {
   const router = Router();
 
@@ -17,7 +21,12 @@ export function createTransactionsRouter({ Transaction, isDbConnected, timeZone 
       if (limit === null) {
         return res.status(400).json({ success: false, error: `limit must be a whole number between 1 and ${MAX_LIMIT}.` });
       }
-      res.json({ success: true, timeZone, transactions: await getRecentTransactions({ Transaction, limit }) });
+      const shopTransactions = scopeToShop(Transaction, req.auth.shopId);
+      res.json({
+        success: true,
+        timeZone: req.auth.timeZone ?? timeZone,
+        transactions: await getRecentTransactions({ Transaction: shopTransactions, limit })
+      });
     } catch (err) {
       next(err);
     }
@@ -32,7 +41,7 @@ export function createTransactionsRouter({ Transaction, isDbConnected, timeZone 
       if (!result.ok) {
         return res.status(400).json({ success: false, error: "Invalid sale.", details: result.errors });
       }
-      const transaction = await Transaction.create({ ...result.sale, confirmedAt: new Date() });
+      const transaction = await scopeToShop(Transaction, req.auth.shopId).create({ ...result.sale, confirmedAt: new Date() });
       res.status(201).json({ success: true, transaction });
     } catch (err) {
       next(err);

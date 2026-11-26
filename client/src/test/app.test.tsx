@@ -43,6 +43,15 @@ const analytics = {
 let posts: any[];
 let saveStatus: number;
 let analyticsOk: boolean;
+const account = {
+  success: true,
+  user: { id: "u1", name: "Asha", email: "asha@example.test", role: "owner" },
+  shop: {
+    id: "s1", name: "Sharma Store", category: "kirana", phone: "", email: "",
+    address: { line1: "", line2: "", city: "", state: "", pincode: "" },
+    language: "en", currency: "INR", timezone: "Asia/Kolkata"
+  }
+};
 
 beforeEach(() => {
   posts = [];
@@ -50,6 +59,7 @@ beforeEach(() => {
   analyticsOk = true;
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const reply = (status: number, body: unknown) => ({ ok: status < 400, status, json: async () => body });
+    if (url === "/api/auth/me") return reply(200, account); // signed in
     if (init?.method === "POST") {
       posts.push(JSON.parse(String(init.body)));
       return saveStatus === 201 ? reply(201, { success: true, transaction: { _id: "tx-1" } }) : reply(saveStatus, { success: false });
@@ -92,6 +102,7 @@ describe("dashboard", () => {
 describe("navigation", () => {
   test("planned modules say they are not built", async () => {
     open("/");
+    await screen.findByRole("heading", { name: "Dashboard" }); // after the session check
     fireEvent.click(mainNav().getByRole("link", { name: /Inventory/ }));
     expect(await screen.findByText(/Not built yet · planned for Phase 3/)).toBeTruthy();
   });
@@ -103,6 +114,7 @@ describe("navigation", () => {
 
   test("page search jumps to a page", async () => {
     open("/");
+    await screen.findByRole("heading", { name: "Dashboard" }); // after the session check
     const search = screen.getByRole("combobox", { name: "Jump to a page" });
     fireEvent.change(search, { target: { value: "voice" } });
     fireEvent.keyDown(search, { key: "Enter" });

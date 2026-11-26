@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     port: 5173,
     // /api calls go to the Express server in development, so no CORS setup is needed.
-    proxy: { "/api": "http://localhost:5000" }
+    proxy: { "/api": "http://127.0.0.1:5000" }
   },
   // Vitest runs the component tests (*.test.tsx). Plain logic tests (*.test.js) use `node --test`.
   test: {

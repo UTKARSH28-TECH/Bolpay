@@ -22,8 +22,14 @@ interface Draft {
 
 const freshDraft = (id: number, transcript: string): Draft => ({ id, transcript, choices: {}, changing: {}, explaining: {}, save: { status: "idle" } });
 
-function useSaleState() {
-  const [lang, setLang] = useState("en-IN");
+function useSaleState(defaultLang: string) {
+  const [lang, setLang] = useState(defaultLang);
+  // Follow the shop preference when it is changed in Settings.
+  const [preferred, setPreferred] = useState(defaultLang);
+  if (preferred !== defaultLang) {
+    setPreferred(defaultLang);
+    setLang(defaultLang);
+  }
   const [manualText, setManualText] = useState("");
   const [savedVersion, setSavedVersion] = useState(0); // bumped after each saved sale so figures reload
   const speech = useSpeechRecognition(lang);
@@ -116,8 +122,8 @@ function useSaleState() {
 
 const SaleContext = createContext<ReturnType<typeof useSaleState> | null>(null);
 
-export function SaleSessionProvider({ children }: { children: ReactNode }) {
-  return <SaleContext.Provider value={useSaleState()}>{children}</SaleContext.Provider>;
+export function SaleSessionProvider({ children, defaultLang = "en-IN" }: { children: ReactNode; defaultLang?: string }) {
+  return <SaleContext.Provider value={useSaleState(defaultLang)}>{children}</SaleContext.Provider>;
 }
 
 export function useSaleSession() {

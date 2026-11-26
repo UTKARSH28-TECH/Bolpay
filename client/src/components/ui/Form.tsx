@@ -4,31 +4,34 @@ import { cn } from "../../lib/cn.ts";
 
 const CONTROL =
   "h-10 w-full min-w-0 rounded-xl border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-faint " +
-  "transition focus:border-brand disabled:opacity-50";
+  "transition focus:border-brand disabled:opacity-50 aria-[invalid=true]:border-danger";
 
 /** Label, control and optional hint, wired together for screen readers. */
 export function Field({
   label,
   hint,
   hideLabel,
+  error,
   children
 }: {
   label: string;
   hint?: string;
   hideLabel?: boolean;
-  children: (props: { id: string; "aria-describedby"?: string }) => ReactNode;
+  error?: string;
+  children: (props: { id: string; "aria-describedby"?: string; "aria-invalid"?: boolean }) => ReactNode;
 }) {
   const id = useId();
-  const hintId = hint ? `${id}-hint` : undefined;
+  const message = error ?? hint;
+  const hintId = message ? `${id}-hint` : undefined;
   return (
     <div className="min-w-0">
       <label htmlFor={id} className={cn("mb-1.5 block text-xs font-semibold text-muted", hideLabel && "sr-only")}>
         {label}
       </label>
-      {children({ id, "aria-describedby": hintId })}
-      {hint && (
-        <p id={hintId} className="mt-1 text-xs text-faint">
-          {hint}
+      {children({ id, "aria-describedby": hintId, "aria-invalid": error ? true : undefined })}
+      {message && (
+        <p id={hintId} className={cn("mt-1 text-xs", error ? "font-semibold text-danger" : "text-faint")}>
+          {message}
         </p>
       )}
     </div>

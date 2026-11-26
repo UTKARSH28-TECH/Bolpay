@@ -8,8 +8,9 @@ Each phase starts only after approval, and ends with passing tests, updated docs
 | Phase | Name | Status |
 |---|---|---|
 | 0 | Audit and roadmap | Done |
-| 1 | Premium UI foundation | Done (26 Nov 2026), awaiting review |
-| 2–11 | See below | Not started |
+| 1 | Premium UI foundation | Done |
+| 2 | Authentication, shop profile, database foundation | Done (26 Nov 2026), awaiting review |
+| 3–11 | See below | Not started |
 
 ## Decisions to make early
 
@@ -41,11 +42,13 @@ These shape data that is expensive to change later.
 **Done when:** existing tests and the build pass, the sale flow works as before, and screens are usable at phone and desktop widths by keyboard.
 
 ### Phase 2 — Authentication, shop profile, database foundation
-- Replica set, environment config, bind the server to localhost by default.
-- Users, shops, roles (owner, staff); password hashing; JWT; protected routes; rate limiting on login.
-- Shop profile and UPI ID settings.
-- Money, quantity, audit-log and idempotency conventions.
-- Migration for existing transactions (paise, `shopId`, status), with a backup first.
+Delivered: accounts, cookie sessions (instead of JWT, see [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md)), roles, onboarding, shop profile, shop isolation, rate limiting, localhost binding, and an opt-in `shopId` migration.
+
+Moved later:
+- UPI ID settings → Phase 6.
+- Replica set → before Phase 4 (first multi-record transaction).
+- Integer paise, base-unit quantities and audit log → start of Phase 3. Sale `status` → Phase 7.
+- Password reset and staff accounts → not yet scheduled.
 
 **Depends on:** Phase 1.
 

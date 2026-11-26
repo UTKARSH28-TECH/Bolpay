@@ -19,3 +19,6 @@ Thumbs.db
 # College submission material (contains personal details)
 presentation/
 report/
+
+# Local database backups made by migration scripts
+backups/

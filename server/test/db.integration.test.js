@@ -6,6 +6,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import { createApp } from "../app.js";
+import { testAuth } from "./helpers/testAuth.js";
 import { connectDatabase, disconnectDatabase, isDatabaseConnected } from "../config/database.js";
 import { Transaction } from "../models/Transaction.js";
 
@@ -19,7 +20,7 @@ before(async () => {
   if (!uri) return;
   await connectDatabase(uri, { dbName: TEST_DB });
   assert.ok(mongoose.connection.name.startsWith("bolpay_test_"), "refusing to touch a non-test database");
-  server = createApp({ Transaction, isDbConnected: isDatabaseConnected }).listen(0);
+  server = createApp({ Transaction, isDbConnected: isDatabaseConnected, authenticate: testAuth }).listen(0);
   base = `http://127.0.0.1:${server.address().port}`;
 });
 after(async () => {

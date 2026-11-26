@@ -30,20 +30,25 @@ New code is TypeScript (`strict`). The NLP pipeline, speech hook, API helpers an
 | `/` | Dashboard | Works |
 | `/pos` | Voice POS | Works |
 | `/analytics` | Today's analytics | Works (today only) |
-| `/scan`, `/transactions`, `/inventory`, `/customers`, `/suppliers`, `/expenses`, `/ask`, `/restock`, `/recall`, `/settings` | Information page | Not built |
+| `/settings` | Shop profile and account | Works |
+| `/login`, `/register` | Sign in, create account | Signed-out only |
+| `/onboarding` | Shop setup | Signed in, no shop yet |
+| `/scan`, `/transactions`, `/inventory`, `/customers`, `/suppliers`, `/expenses`, `/ask`, `/restock`, `/recall` | Information page | Not built |
 | anything else | Not found | |
+
+All pages except sign in and create account require a session; the application pages also require a shop (see [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md)).
 
 Dashboard, Voice POS and Analytics are loaded lazily.
 
 ## Application shell
 
 - Wide screens (1024 px and up): fixed sidebar. Smaller: a menu button opens the same navigation in a modal drawer.
-- Top bar: page search (Ctrl/Cmd+K; searches **pages only**), notifications (empty, no source yet), shop profile (placeholder until Phase 2).
+- Top bar: page search (Ctrl/Cmd+K; searches **pages only**), notifications (empty, no source yet), shop and user menu with sign out.
 - Skip-to-content link; the document title follows the route.
 
 ## Sale state
 
-`features/sales/SaleSession.tsx` sits above the router, so the transcript, typed text, language and confirmations survive navigation.
+`features/sales/SaleSession.tsx` wraps the application routes (one per signed-in user), so the transcript, typed text, language and confirmations survive navigation.
 
 - A new transcript starts a new draft with no confirmations or save status (same rule as before).
 - A save result applies only to the draft that was saved.
@@ -71,8 +76,7 @@ Read-only. `limit` is 1–50 (default 5). Newest first by `confirmedAt`.
     "items": [{ "productName": "Tea", "quantity": 1, "subtotal": 10 }] }] }
 ```
 
-Errors: 400 bad `limit`, 503 database unavailable, 500 generic. Transcripts and match scores are not returned.
-No schema change. Like the other endpoints it has no authentication until Phase 2.
+Transcripts and match scores are not returned. Since Phase 2 it requires a session and covers one shop; see [API.md](API.md).
 
 ## Behaviour changes from the old UI
 

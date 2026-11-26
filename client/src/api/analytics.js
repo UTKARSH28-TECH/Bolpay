@@ -1,10 +1,11 @@
 import { normalizeAnalytics } from "../analytics/helpers.js";
+import { apiFetch } from "./apiFetch.js";
 
 /** GET /api/analytics/today. Resolves with a safe, fully-populated object or throws a friendly Error. */
 export async function fetchTodayAnalytics() {
   let res;
   try {
-    res = await fetch("/api/analytics/today");
+    res = await apiFetch("/api/analytics/today");
   } catch {
     throw new Error("Unable to load today's analytics.");
   }

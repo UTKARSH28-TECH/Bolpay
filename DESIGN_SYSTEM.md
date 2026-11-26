@@ -53,5 +53,7 @@ One measure per chart, single brand hue, thin bars with rounded tops, quiet grid
 | `PageHeader` | Title, description, breadcrumbs, actions |
 | `StatCard` | Headline figure |
 
+Phase 2 added field errors to `Field` (red border plus message linked to the control), `AuthLayout` for signed-out and setup screens, and `PasswordField` with show/hide.
+
 ## Writing
 Plain words; say what happened and what to do. Never present demo or invented figures as shop data. Money uses `formatINR`.

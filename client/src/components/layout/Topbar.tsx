@@ -1,11 +1,16 @@
-import { Bell, Menu, Settings, Store } from "lucide-react";
+import { Bell, LogOut, Menu, Settings, Store } from "lucide-react";
 import { Link } from "react-router";
+import { useAccount } from "../../features/auth/AuthProvider.tsx";
 import { Dropdown } from "../ui/Dropdown.tsx";
 import { EmptyState } from "../ui/States.tsx";
+import { useToast } from "../ui/Toast.tsx";
 import { NavSearch } from "./NavSearch.tsx";
 
-// There is no shop profile until Phase 2, so nothing here pretends to be real shop data.
 export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
+  const { user, shop, logout } = useAccount();
+  const toast = useToast();
+  const role = user.role === "owner" ? "Owner" : "Staff";
+
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-line bg-surface/90 px-4 backdrop-blur lg:px-8">
       <button type="button" onClick={onOpenMenu} aria-label="Open menu" className="flex size-10 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-subtle lg:hidden">
@@ -26,17 +31,30 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
             <span className="flex size-8 items-center justify-center rounded-lg bg-brand-soft text-brand">
               <Store className="size-4" aria-hidden />
             </span>
-            <span className="hidden pr-1 text-left leading-tight md:block">
-              <span className="block text-sm font-bold text-ink">Your shop</span>
-              <span className="block text-[11px] text-faint">Profile not set up</span>
+            <span className="hidden max-w-40 pr-1 text-left leading-tight md:block">
+              <span className="block truncate text-sm font-bold text-ink">{shop?.name}</span>
+              <span className="block truncate text-[11px] text-faint">{user.name}</span>
             </span>
           </>
         }
       >
-        <p className="px-3 py-2 text-sm text-muted">Shop name, UPI details and sign-in arrive in Phase 2.</p>
-        <Link to="/settings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-subtle">
+        <div className="border-b border-line px-3 pb-2 pt-1">
+          <p className="break-words text-sm font-bold text-ink">{shop?.name}</p>
+          <p className="break-all text-xs text-muted">
+            {user.name} · {role}
+          </p>
+          <p className="break-all text-xs text-faint">{user.email}</p>
+        </div>
+        <Link to="/settings" className="mt-1 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-subtle">
           <Settings className="size-4" aria-hidden /> Settings
         </Link>
+        <button
+          type="button"
+          onClick={() => logout().catch((e: Error) => toast("error", e.message))}
+          className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-danger hover:bg-danger-soft"
+        >
+          <LogOut className="size-4" aria-hidden /> Sign out
+        </button>
       </Dropdown>
     </header>
   );

@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { Aggregator } from "mingo";
 import mongoose from "mongoose";
 import { createApp } from "../app.js";
+import { testAuth } from "./helpers/testAuth.js";
 import { connectDatabase, disconnectDatabase } from "../config/database.js";
 import { Transaction } from "../models/Transaction.js";
 import { getBusinessDate, localDayRange } from "../services/businessDay.js";
@@ -165,7 +166,7 @@ describe("GET /api/analytics/today (stub model)", () => {
     }
   };
   before(() => {
-    server = createApp({ Transaction: stub, isDbConnected: () => up, timeZone: TZ }).listen(0);
+    server = createApp({ Transaction: stub, isDbConnected: () => up, timeZone: TZ, authenticate: testAuth }).listen(0);
     base = `http://127.0.0.1:${server.address().port}`;
   });
   after(() => server.close());

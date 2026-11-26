@@ -1,10 +1,26 @@
 import express from "express";
+import { loadConfig } from "./config/security.js";
+import { createAuthenticate, requireShop } from "./middleware/authenticate.js";
+import { cors, csrfGuard, securityHeaders } from "./middleware/browserSecurity.js";
+import { createAuthRouter } from "./routes/auth.js";
+import { createShopRouter } from "./routes/shop.js";
 import { createTransactionsRouter } from "./routes/transactions.js";
 import { createAnalyticsRouter } from "./routes/analytics.js";
 import { DEFAULT_TIME_ZONE } from "./services/businessDay.js";
 
-export function createApp({ Transaction, isDbConnected, timeZone = DEFAULT_TIME_ZONE }) {
+/**
+ * `models` is { User, Shop, Session }. Tests of the transaction routes may pass `authenticate` instead.
+ * One of the two is mandatory: there is no way to build the app with unprotected data routes.
+ */
+export function createApp({ Transaction, isDbConnected, timeZone = DEFAULT_TIME_ZONE, models, authenticate, config = loadConfig({}) }) {
+  const requireUser = authenticate ?? (models && createAuthenticate({ ...models, isDbConnected, config }));
+  if (!requireUser) throw new Error("createApp needs the account models (or an authenticate middleware).");
+
   const app = express();
+  app.disable("x-powered-by");
+  app.set("trust proxy", config.trustProxy);
+  app.use(securityHeaders, cors(config));
+  app.use("/api", csrfGuard(config));
   app.use(express.json({ limit: "100kb" }));
 
   app.get("/api/health", (_req, res) => {
@@ -12,8 +28,12 @@ export function createApp({ Transaction, isDbConnected, timeZone = DEFAULT_TIME_
     res.status(connected ? 200 : 503).json({ success: connected, database: connected ? "connected" : "disconnected" });
   });
 
-  app.use("/api/transactions", createTransactionsRouter({ Transaction, isDbConnected, timeZone }));
-  app.use("/api/analytics", createAnalyticsRouter({ Transaction, isDbConnected, timeZone }));
+  if (models) {
+    app.use("/api/auth", createAuthRouter({ ...models, isDbConnected, config, authenticate: requireUser }));
+    app.use("/api/shop", createShopRouter({ ...models, authenticate: requireUser }));
+  }
+  app.use("/api/transactions", requireUser, requireShop, createTransactionsRouter({ Transaction, isDbConnected, timeZone }));
+  app.use("/api/analytics", requireUser, requireShop, createAnalyticsRouter({ Transaction, isDbConnected, timeZone }));
 
   app.use((req, res) => res.status(404).json({ success: false, error: "Not found." }));
 
@@ -21,6 +41,7 @@ export function createApp({ Transaction, isDbConnected, timeZone = DEFAULT_TIME_
   // eslint-disable-next-line no-unused-vars
   app.use((err, _req, res, _next) => {
     if (err.type === "entity.parse.failed") return res.status(400).json({ success: false, error: "Request body is not valid JSON." });
+    if (err.type === "entity.too.large") return res.status(413).json({ success: false, error: "Request is too large." });
     console.error("[server]", err);
     res.status(500).json({ success: false, error: "Something went wrong on the server. Please try again." });
   });

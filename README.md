@@ -2,7 +2,7 @@
 
 Voice-first sales recording for small Indian shops. **Speak. Scan. Sell. Grow.**
 
-Working today: voice or typed sales in English, Hinglish and Hindi, review and save, a dashboard, and today's analytics. Other modules are planned (see [ROADMAP.md](ROADMAP.md)).
+Working today: accounts and shop setup, voice or typed sales in English, Hinglish and Hindi, review and save, a dashboard and today's analytics, with each shop's sales kept separate. Other modules are planned (see [ROADMAP.md](ROADMAP.md)).
 
 ## Requirements
 - Node.js 22
@@ -22,7 +22,11 @@ In a second terminal:
 cd client; npm install; npm run dev
 ```
 
-Open http://localhost:5173. On Windows, `start-bolpay.bat` starts both.
+Open http://localhost:5173, choose **Create an account** and set up your shop. On Windows, `start-bolpay.bat` starts both.
+
+Run `npm install` again after pulling changes. Sign-in needs no extra configuration locally; see [SECURITY.md](SECURITY.md) for the environment variables. Use `localhost:5173` or `127.0.0.1:5173`: writes from other addresses are refused.
+
+**Sales saved before accounts existed** are hidden until you assign them to your shop. See [DATABASE.md](DATABASE.md).
 
 ## Checks
 
@@ -33,14 +37,14 @@ Open http://localhost:5173. On Windows, `start-bolpay.bat` starts both.
 | `client` | `npm run build` | Production build |
 | `server` | `npm test` | API tests |
 
-To include the real-database tests (they use throwaway databases named `bolpay_test_*`):
+The sign-in, isolation and migration tests need a real database. Without the variable below they are **skipped**. To include them (they use throwaway databases named `bolpay_test_*`):
 
 ```powershell
 $env:MONGODB_TEST_URI="mongodb://127.0.0.1:27017/bolpay_test"; npm test
 ```
 
 ## Security note
-There is no login yet and the server accepts connections from your network. Run it only on a network you trust until Phase 2.
+Sign-in is required and the server listens on this computer only by default. It has had no independent review; read the limitations in [SECURITY.md](SECURITY.md) before deploying.
 
 ## Documents
-[SPEC.md](SPEC.md) · [PROJECT_AUDIT.md](PROJECT_AUDIT.md) (state before Phase 1) · [ROADMAP.md](ROADMAP.md) · [UI_ARCHITECTURE.md](UI_ARCHITECTURE.md) · [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · screenshots in `docs/screenshots/` (test data)
+[SPEC.md](SPEC.md) · [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md) · [SECURITY.md](SECURITY.md) · [API.md](API.md) · [DATABASE.md](DATABASE.md) · [PROJECT_AUDIT.md](PROJECT_AUDIT.md) (state before Phase 1) · [ROADMAP.md](ROADMAP.md) · [UI_ARCHITECTURE.md](UI_ARCHITECTURE.md) · [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · screenshots in `docs/screenshots/` (test data)
