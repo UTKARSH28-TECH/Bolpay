@@ -17,8 +17,13 @@ Each phase starts only after approval, and ends with passing tests, updated docs
 | 7 | Transactions and BolPay Recall | Done (27 Nov 2026); partial returns deferred; not tested by hand |
 | 8 | Customers and Khata | Done (27 Nov 2026); not tested by hand |
 | 9 | Suppliers and purchasing | Done (27 Nov 2026); not tested by hand |
-| 10 | Expenses | Not started |
-| Later | Analytics and restock, AI assistant, reports/offline/deployment | Not started; to be re-numbered |
+| Final | Expenses, analytics, restock, reports, rule-based assistant, installable app, account corrections, backups | Done (27 Nov 2026); see [FINAL_COMPLETION_REPORT.md](FINAL_COMPLETION_REPORT.md) |
+
+The numbered sections below are the original plan and are kept as history.
+
+## Not built
+
+Offline billing, a language-model assistant, tax, partial returns, password reset, staff management, PDF generation, public deployment, and all hardware testing. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 ## Decisions to make early
 

@@ -90,3 +90,10 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Fingers need larger targets than a mouse pointer. */
+@media (pointer: coarse) {
+  button, select, input:not([type="checkbox"]):not([type="radio"]), a[class*="rounded-xl"] {
+    min-height: 2.5rem;
+  }
+}

@@ -18,7 +18,8 @@ export const SUPPLIER_ENTRY_LABELS: Record<SupplierEntry["type"], string> = {
   purchase: "Purchase",
   payment: "Paid to supplier",
   purchase_reversal: "Purchase reversed",
-  refund_received: "Received back"
+  refund_received: "Received back",
+  adjustment: "Balance correction"
 };
 
 export function PurchaseStatus({ status }: { status: "received" | "reversed" }) {

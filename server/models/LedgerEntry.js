@@ -5,7 +5,8 @@ export const ENTRY_TYPES = [
   "credit_sale", // goods given on credit (+)
   "repayment", // money received from the customer (-)
   "sale_reversal", // a credit sale undone (-)
-  "balance_refund" // money handed back when the shop owed the customer (+)
+  "balance_refund", // money handed back when the shop owed the customer (+)
+  "adjustment" // opening balance or correction by the owner, with a reason (+ or -)
 ];
 
 const entrySchema = new mongoose.Schema(

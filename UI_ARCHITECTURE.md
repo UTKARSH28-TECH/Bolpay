@@ -12,7 +12,7 @@ New code is TypeScript (`strict`). The NLP pipeline, speech hook and older helpe
 | Path | Contents |
 |---|---|
 | `main.tsx`, `App.tsx` | Entry point; providers and routes |
-| `config/navigation.ts` | The single list of pages: sidebar, search, titles and planned-module text |
+| `config/navigation.ts` | The single list of pages: sidebar, search, and titles |
 | `components/ui/` | Reusable, feature-independent components |
 | `components/layout/` | App shell, sidebar, top bar, page search |
 | `components/charts/` | Chart wrappers |
@@ -33,7 +33,6 @@ New code is TypeScript (`strict`). The NLP pipeline, speech hook and older helpe
 |---|---|---|
 | `/` | Dashboard | Works |
 | `/pos` | Voice POS | Works |
-| `/analytics` | Today's analytics | Works (today only) |
 | `/settings` | Shop profile and account | Works |
 | `/scan` | Scan & Sell | Works (real camera untested) |
 | `/receipts/:id` | Printable receipt, without the app frame | Works (printing untested) |
@@ -48,7 +47,9 @@ New code is TypeScript (`strict`). The NLP pipeline, speech hook and older helpe
 | `/inventory`, `/inventory/new`, `/inventory/:id`, `/inventory/:id/edit` | Products and stock | Works (add and edit: owner) |
 | `/login`, `/register` | Sign in, create account | Signed-out only |
 | `/onboarding` | Shop setup | Signed in, no shop yet |
-| `/expenses`, `/ask`, `/restock` | Information page | Not built |
+| `/expenses` | Expenses (owner) | Works |
+| `/analytics`, `/reports`, `/restock`, `/ask` | Period analytics, reports, restock, assistant (owner; staff see today's analytics) | Works |
+| `/suppliers/:id/statement` | Printable supplier statement (owner) | Works (printing untested) |
 | anything else | Not found | |
 
 All pages except sign in and create account require a session; the application pages also require a shop (see [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md)).
@@ -60,6 +61,8 @@ Dashboard, Voice POS and Analytics are loaded lazily.
 - Wide screens (1024 px and up): fixed sidebar. Smaller: a menu button opens the same navigation in a modal drawer.
 - Top bar: page search (Ctrl/Cmd+K; searches **pages only**), notifications (empty, no source yet), shop and user menu with sign out.
 - Skip-to-content link; the document title follows the route.
+- Phones also get a bottom bar (Home, Speak, Scan, Bills); an offline notice appears under the top bar. The frame is hidden in print.
+- PWA: `public/manifest.webmanifest`, `public/sw.js` (registered in production builds only), icons from `scripts/make-icons.mjs`.
 
 ## Voice POS state
 
@@ -106,7 +109,7 @@ Transcripts and match scores are not returned. Since Phase 2 it requires a sessi
 
 1. Build the page in `pages/` and its parts in `features/<name>/`.
 2. Add the route in `App.tsx`.
-3. Remove the item's `planned` block in `config/navigation.ts`.
+3. List it in `config/navigation.ts`.
 4. Reuse `components/ui/` before creating new controls.
 
 Deploying later needs the web server to serve `index.html` for unknown paths.

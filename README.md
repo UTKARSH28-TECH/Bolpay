@@ -2,7 +2,7 @@
 
 Voice-first sales recording for small Indian shops. **Speak. Scan. Sell. Grow.**
 
-Working today: accounts and shop setup, product catalogue and stock, voice, barcode or typed billing from your own products in English, Hinglish and Hindi, checkout with discounts, cash, UPI, card or split payment, stock deduction and receipts, searchable past sales with reversal and refund records, customers with a credit khata, repayments and statements, suppliers, purchases that add stock and supplier payments, a dashboard and today's analytics, with each shop's sales kept separate. Other modules are planned (see [ROADMAP.md](ROADMAP.md)).
+Working today: accounts and shop setup, product catalogue and stock, voice, barcode or typed billing from your own products in English, Hinglish and Hindi, checkout with discounts, cash, UPI, card or split payment, stock deduction and receipts, searchable past sales with reversal and refund records, customers with a credit khata, repayments and statements, suppliers, purchases that add stock and supplier payments, expenses, period analytics with an estimated profit, restock suggestions, reports with CSV and print, a rule-based shop assistant, and an installable web app, with each shop's data kept separate. What is not built or not tested: [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 ## Requirements
 - Node.js 22
@@ -49,4 +49,6 @@ $env:MONGODB_TEST_URI="mongodb://127.0.0.1:27017/bolpay_test?replicaSet=rs0"; np
 Sign-in is required and the server listens on this computer only by default. It has had no independent review; read the limitations in [SECURITY.md](SECURITY.md) before deploying.
 
 ## Documents
+Start here: [USER_GUIDE.md](USER_GUIDE.md) · [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) · [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) · [FINAL_COMPLETION_REPORT.md](FINAL_COMPLETION_REPORT.md) · [FINAL_TEST_REPORT.md](FINAL_TEST_REPORT.md)
+
 [SPEC.md](SPEC.md) · [PHASE6_REPORT.md](PHASE6_REPORT.md) · [CHECKOUT_TEST.md](CHECKOUT_TEST.md) · [PHASE7_REPORT.md](PHASE7_REPORT.md) · [TRANSACTIONS_TEST.md](TRANSACTIONS_TEST.md) · [PHASE8_REPORT.md](PHASE8_REPORT.md) · [KHATA_TEST.md](KHATA_TEST.md) · [PHASE9_REPORT.md](PHASE9_REPORT.md) · [PURCHASING_TEST.md](PURCHASING_TEST.md) · [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md) · [SECURITY.md](SECURITY.md) · [API.md](API.md) · [PRODUCT_MODEL.md](PRODUCT_MODEL.md) · [VOICE_POS.md](VOICE_POS.md) · [MICROPHONE_TEST.md](MICROPHONE_TEST.md) · [BARCODE_SCANNER.md](BARCODE_SCANNER.md) · [BARCODE_TEST.md](BARCODE_TEST.md) · [INVENTORY_ARCHITECTURE.md](INVENTORY_ARCHITECTURE.md) · [DATABASE.md](DATABASE.md) · [PROJECT_AUDIT.md](PROJECT_AUDIT.md) (state before Phase 1) · [ROADMAP.md](ROADMAP.md) · [UI_ARCHITECTURE.md](UI_ARCHITECTURE.md) · [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · screenshots in `docs/screenshots/` (test data)

@@ -25,7 +25,7 @@ export type SupplierInput = Pick<Supplier, "name" | "phone" | "email" | "address
 
 export interface SupplierEntry {
   id: string;
-  type: "purchase" | "payment" | "purchase_reversal" | "refund_received";
+  type: "purchase" | "payment" | "purchase_reversal" | "refund_received" | "adjustment";
   amount: number;
   effect: number;
   balanceAfter: number;
@@ -103,6 +103,19 @@ export const getSupplierLedger = (id: string, params: { page?: number; type?: Su
   call<{ entries: SupplierEntry[]; total: number; page: number; limit: number; timeZone: string }>(apiFetch, "GET", `${supplier(id)}/ledger${query(params)}`);
 export const getSupplierEntry = (id: string, entryId: string) =>
   call<{ entry: SupplierEntry; supplier: Supplier; timeZone: string }>(apiFetch, "GET", `${supplier(id)}/ledger/${encodeURIComponent(entryId)}`);
+
+export interface SupplierStatement {
+  timeZone: string;
+  supplier: Supplier;
+  from: string | null;
+  to: string | null;
+  opening: number;
+  entries: SupplierEntry[];
+  totals: { purchases: number; payments: number; reversals: number; refunds: number; adjustments: number };
+  closing: number;
+  current: number;
+}
+export const getSupplierStatement = (id: string, range: { from?: string; to?: string }) => call<SupplierStatement>(apiFetch, "GET", `${supplier(id)}/statement${query(range)}`);
 
 type Money = { requestId: string; method: SupplierMethod; amount: number; reference: string };
 export const paySupplier = (id: string, input: Money) => call<{ entry: SupplierEntry; supplier: Supplier }>(apiFetch, "POST", `${supplier(id)}/payments`, input);

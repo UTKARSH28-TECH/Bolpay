@@ -14,7 +14,9 @@ import { DEFAULT_TIME_ZONE } from "../services/businessDay.js";
 const publicSale = (doc) => {
   const { idempotencyKey: _key, requestHash: _hash, __v: _v, reversal, refunds, ...sale } = doc.toObject ? doc.toObject() : doc;
   const withoutKey = ({ requestId: _requestId, ...entry }) => entry;
-  return { ...sale, ...(reversal && { reversal: withoutKey(reversal) }), ...(refunds?.length && { refunds: refunds.map(withoutKey) }) };
+  // What goods cost is for the owner's reports only, never for receipts or sale screens.
+  const items = sale.items?.map(({ costPaise: _costPaise, ...item }) => item);
+  return { ...sale, items, ...(reversal && { reversal: withoutKey(reversal) }), ...(refunds?.length && { refunds: refunds.map(withoutKey) }) };
 };
 
 const unavailable = (res) => res.status(503).json({ success: false, error: "Database is unavailable. Please try again shortly." });

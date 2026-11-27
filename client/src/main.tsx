@@ -6,6 +6,11 @@ import { BrowserRouter } from "react-router";
 import App from "./App.tsx";
 import "./index.css";
 
+// Only in a production build: during development a cache would hide changes.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>

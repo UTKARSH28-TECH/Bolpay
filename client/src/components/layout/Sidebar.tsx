@@ -42,7 +42,6 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                       {isActive && <span className="absolute inset-y-2 left-0 w-1 rounded-full bg-accent" aria-hidden />}
                       <item.icon className="size-[18px] shrink-0" aria-hidden />
                       <span className="flex-1 truncate">{item.label}</span>
-                      {item.planned && <span className="rounded-md border border-white/15 px-1.5 text-[10px] font-bold">Soon</span>}
                     </>
                   )}
                 </NavLink>

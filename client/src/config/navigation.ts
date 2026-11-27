@@ -1,7 +1,7 @@
 import {
   BarChart3,
   Boxes,
-  History,
+  FileSpreadsheet,
   LayoutDashboard,
   Mic,
   ReceiptText,
@@ -13,6 +13,7 @@ import {
   TrendingUp,
   Truck,
   Users,
+  Wallet,
   type LucideIcon
 } from "lucide-react";
 
@@ -21,13 +22,11 @@ export interface NavItem {
   label: string;
   group: "Main" | "Management" | "Intelligence" | "System";
   icon: LucideIcon;
-  /** Set for modules that are not built yet. The page then only describes what is planned. */
-  planned?: { phase: number; summary: string; features: string[] };
 }
 
 export const NAV_GROUPS = ["Main", "Management", "Intelligence", "System"] as const;
 
-// Adding a module later: build its page, add a route in App.tsx and delete its `planned` block.
+// Adding a module: build its page, add a route in App.tsx and list it here.
 export const NAV_ITEMS: NavItem[] = [
   { path: "/", label: "Dashboard", group: "Main", icon: LayoutDashboard },
   { path: "/pos", label: "Voice POS", group: "Main", icon: Mic },
@@ -52,28 +51,11 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Truck
   },
   { path: "/purchases", label: "Purchases", group: "Management", icon: ShoppingBag },
-  {
-    path: "/expenses",
-    label: "Expenses",
-    group: "Management",
-    icon: History,
-    planned: { phase: 10, summary: "Track what the shop spends.", features: ["Expense categories", "Daily and monthly totals", "Expense history"] }
-  },
-  { path: "/analytics", label: "Analytics & Reports", group: "Intelligence", icon: BarChart3 },
-  {
-    path: "/ask",
-    label: "Ask BolPay AI",
-    group: "Intelligence",
-    icon: Sparkles,
-    planned: { phase: 10, summary: "Ask questions about your shop and get answers from your own data.", features: ["Questions in Hindi, Hinglish or English", "Figures calculated from your records"] }
-  },
-  {
-    path: "/restock",
-    label: "Restock Intelligence",
-    group: "Intelligence",
-    icon: TrendingUp,
-    planned: { phase: 9, summary: "Know what to reorder before it runs out.", features: ["Sales velocity", "Estimated stockout time", "Explained reorder suggestions"] }
-  },
+  { path: "/expenses", label: "Expenses", group: "Management", icon: Wallet },
+  { path: "/analytics", label: "Analytics", group: "Intelligence", icon: BarChart3 },
+  { path: "/reports", label: "Reports", group: "Intelligence", icon: FileSpreadsheet },
+  { path: "/ask", label: "Ask BolPay AI", group: "Intelligence", icon: Sparkles },
+  { path: "/restock", label: "Restock Intelligence", group: "Intelligence", icon: TrendingUp },
   {
     path: "/recall",
     label: "BolPay Recall",

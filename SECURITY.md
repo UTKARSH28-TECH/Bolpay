@@ -1,6 +1,6 @@
 # BolPay — Security
 
-State after Phase 9. This is a college project that has not had an independent security review. Do not expose it to the public internet as it stands.
+State at the final release. This is a college project that has not had an independent security review. Do not expose it to the public internet as it stands.
 
 ## In place
 
@@ -21,6 +21,10 @@ Most of these have automated tests in `server/test`; the network binding and Git
 | Input | Type-checked and length-limited; only known fields are accepted; 100 kB body limit |
 | Errors | One message for any failed sign-in; no stack traces or database messages sent to clients |
 | Headers | `nosniff`, `X-Frame-Options: DENY`, restrictive CSP and `no-store` on API responses; `X-Powered-By` removed |
+| Business data | Expenses, insights, reports, the assistant and balance corrections are owner only and limited to the shop |
+| Assistant | Rule-based; a question only selects one of fixed calculations. No AI service, no generated queries or code |
+| Offline cache | The service worker stores app files only, never `/api` answers |
+| Exports | CSV cells that start like a formula are written as text |
 | Network | Server listens on `127.0.0.1` unless `HOST` says otherwise |
 | Secrets | `.env` and migration backups are ignored by Git; no default accounts or passwords |
 
@@ -51,11 +55,10 @@ Most of these have automated tests in `server/test`; the network binding and Git
 - Payments and refunds are whatever the shopkeeper enters; nothing is checked with a bank. Staff can give discounts without a limit.
 - A UPI ID is checked for shape only. Only the owner can change it.
 - MongoDB listens on this computer only and has no authentication; add both authentication and a key file before exposing it.
-- Anyone signed in to a shop can record sales; sales cannot yet be corrected or reversed.
+- Anyone signed in to a shop can record sales; only the owner can reverse them.
 - Product writes and stock adjustments are not rate limited.
 - Duplicate protection covers retries of one bill; re-entering a bill after a page reload creates a new sale.
 - The words spoken for a bill are stored with the sale (up to 500 characters). Browser speech recognition sends audio to the browser vendor's service.
-- Local MongoDB has no authentication: anyone using this computer can read the database.
 - Transactions saved before accounts existed have no shop and are invisible until assigned ([DATABASE.md](DATABASE.md)).
 
 **Deployment**
@@ -78,4 +81,4 @@ Most of these have automated tests in `server/test`; the network binding and Git
 No signing secret is needed.
 
 ## Production checklist
-Set `NODE_ENV=production` and `APP_ORIGIN`; serve the app and `/api` from one HTTPS address; set `TRUST_PROXY`; use a database account with a password; back up the database; run `npm audit`.
+Set `NODE_ENV=production` and `APP_ORIGIN`; serve the app and `/api` from one HTTPS address; set `TRUST_PROXY`; use a database account with a password; back up the database (`node scripts/backup.js`, kept private); run `npm audit`. Steps: [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md).

@@ -5,7 +5,8 @@ export const SUPPLIER_ENTRY_TYPES = [
   "purchase", // goods received (+ what the shop owes)
   "payment", // money paid to the supplier (-)
   "purchase_reversal", // a purchase undone (-)
-  "refund_received" // money the supplier handed back when they owed the shop (+)
+  "refund_received", // money the supplier handed back when they owed the shop (+)
+  "adjustment" // opening balance or correction by the owner, with a reason (+ or -)
 ];
 export const SUPPLIER_METHODS = ["cash", "upi", "bank"];
 

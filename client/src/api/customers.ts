@@ -20,7 +20,7 @@ export type CustomerInput = Pick<Customer, "name" | "phone" | "address" | "notes
 
 export interface Entry {
   id: string;
-  type: "credit_sale" | "repayment" | "sale_reversal" | "balance_refund";
+  type: "credit_sale" | "repayment" | "sale_reversal" | "balance_refund" | "adjustment";
   amount: number;
   effect: number;
   balanceAfter: number;
@@ -41,7 +41,7 @@ export interface Statement {
   to: string | null;
   opening: number;
   entries: Entry[];
-  totals: { creditSales: number; repayments: number; reversals: number; refunds: number };
+  totals: { creditSales: number; repayments: number; reversals: number; refunds: number; adjustments: number };
   closing: number;
   current: number;
 }

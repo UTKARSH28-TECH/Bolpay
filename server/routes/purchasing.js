@@ -2,18 +2,19 @@
 // information, so everything here is for the shop owner only. Nothing here can be deleted.
 import { Router } from "express";
 import mongoose from "mongoose";
+import { buildStatement, recordAdjustment, validateAdjustmentEntry } from "../services/accounts.js";
 import { getBusinessDate } from "../services/businessDay.js";
 import { CheckoutError, mongoTransactions } from "../services/checkout.js";
 import { ensureCounter, nextNumber } from "../services/ledger.js";
 import { publicMovement } from "../services/productViews.js";
 import { createPurchase, purchaseNumber, reversalShortages, reversePurchase } from "../services/purchasing.js";
-import { recordSupplierMoney, supplierCode } from "../services/supplierLedger.js";
+import { postSupplierEntry, recordSupplierMoney, supplierCode } from "../services/supplierLedger.js";
 import { fromMilli, fromPaise } from "../services/units.js";
 import { validatePurchase, validateSupplier, validateSupplierMoney } from "../validation/validatePurchasing.js";
 import { validateReversal } from "../validation/validateReversal.js";
 
 const PAGE_SIZE = 20;
-const ENTRY_TYPES = ["purchase", "payment", "purchase_reversal", "refund_received"];
+const ENTRY_TYPES = ["purchase", "payment", "purchase_reversal", "refund_received", "adjustment"];
 
 export const publicSupplier = (s) => ({
   id: String(s._id),
@@ -213,6 +214,46 @@ export function createPurchasingRouters({ Supplier, SupplierEntry, Purchase, Pro
       explain(res, err);
     }
   };
+  suppliers.get("/:id/statement", async (req, res) => {
+    const supplier = await load(req, res);
+    if (!supplier) return;
+    const { from, to } = req.query;
+    if ([from, to].some((v) => v !== undefined && typeof v !== "string")) return invalid(res, { from: "Use a date." });
+    const statement = await buildStatement(SupplierEntry, { shopId: req.auth.shopId, supplierId: supplier._id }, { from, to }, zoneOf(req));
+    if (statement.error) return invalid(res, { from: statement.error });
+    const { entries, sum, ...period } = statement;
+    res.json({
+      success: true,
+      timeZone: zoneOf(req),
+      supplier: publicSupplier(supplier),
+      ...period,
+      entries: entries.map(publicEntry),
+      totals: { purchases: sum("purchase"), payments: sum("payment"), reversals: sum("purchase_reversal"), refunds: sum("refund_received"), adjustments: sum("adjustment") },
+      current: fromPaise(supplier.balancePaise)
+    });
+  });
+
+  suppliers.post("/:id/adjustments", async (req, res) => {
+    const supplier = await load(req, res);
+    if (!supplier) return;
+    const input = validateAdjustmentEntry(req.body);
+    if (!input.ok) return invalid(res, input.errors);
+    try {
+      const { entry, repeated } = await recordAdjustment({
+        Entry: SupplierEntry,
+        post: (session, fields) => postSupplierEntry(models, session, fields),
+        ownerKey: "supplierId",
+        ownerId: supplier._id,
+        runTransaction: transact,
+        auth: req.auth,
+        ...input.value
+      });
+      res.status(repeated ? 200 : 201).json({ success: true, ...(repeated && { repeated }), entry: publicEntry(entry), supplier: publicSupplier(await Supplier.findById(supplier._id)) });
+    } catch (err) {
+      explain(res, err);
+    }
+  });
+
   suppliers.post("/:id/payments", money("payment"));
   suppliers.post("/:id/refunds-received", money("refund_received"));
 

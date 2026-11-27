@@ -3,10 +3,8 @@ import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
 import { AppShell } from "./components/layout/AppShell.tsx";
 import { ToastProvider } from "./components/ui/Toast.tsx";
-import { NAV_ITEMS } from "./config/navigation.ts";
 import { AuthProvider } from "./features/auth/AuthProvider.tsx";
 import { OnboardingOnly, PublicOnly, RequireAuth, RequireShop } from "./features/auth/guards.tsx";
-import ComingSoonPage from "./pages/ComingSoonPage.tsx";
 import LoginPage from "./pages/LoginPage.tsx";
 import NotFoundPage from "./pages/NotFoundPage.tsx";
 import OnboardingPage from "./pages/OnboardingPage.tsx";
@@ -26,6 +24,11 @@ const TransactionDetailPage = lazy(() => import("./pages/TransactionDetailPage.t
 const CustomersPage = lazy(() => import("./pages/CustomersPage.tsx"));
 const CustomerDetailPage = lazy(() => import("./pages/CustomerDetailPage.tsx"));
 const StatementPage = lazy(() => import("./pages/StatementPage.tsx"));
+const SupplierStatementPage = lazy(() => import("./pages/StatementPage.tsx").then((m) => ({ default: m.SupplierStatementPage })));
+const ExpensesPage = lazy(() => import("./pages/ExpensesPage.tsx"));
+const ReportsPage = lazy(() => import("./pages/ReportsPage.tsx"));
+const RestockPage = lazy(() => import("./pages/RestockPage.tsx"));
+const AskPage = lazy(() => import("./pages/AskPage.tsx"));
 const PaymentSlipPage = lazy(() => import("./pages/PaymentSlipPage.tsx"));
 const SuppliersPage = lazy(() => import("./pages/SuppliersPage.tsx"));
 const SupplierDetailPage = lazy(() => import("./pages/SupplierDetailPage.tsx"));
@@ -61,12 +64,17 @@ export default function App() {
                 <Route path="customers/:customerId/payments/:entryId" element={<Suspense fallback={null}><PaymentSlipPage /></Suspense>} />
                 <Route path="purchases/:purchaseId/print" element={<Suspense fallback={null}><PurchasePrintPage /></Suspense>} />
                 <Route path="suppliers/:supplierId/payments/:entryId" element={<Suspense fallback={null}><SupplierPaymentPage /></Suspense>} />
+                <Route path="suppliers/:supplierId/statement" element={<Suspense fallback={null}><SupplierStatementPage /></Suspense>} />
                 <Route path="display" element={<Suspense fallback={null}><CustomerDisplayPage /></Suspense>} />
                 <Route element={<AppShell />}>
                   <Route index element={<DashboardPage />} />
                   <Route path="pos" element={<VoicePosPage />} />
                   <Route path="scan" element={<ScanPage />} />
                   <Route path="analytics" element={<AnalyticsPage />} />
+                  <Route path="reports" element={<ReportsPage />} />
+                  <Route path="expenses" element={<ExpensesPage />} />
+                  <Route path="restock" element={<RestockPage />} />
+                  <Route path="ask" element={<AskPage />} />
                   <Route path="transactions" element={<TransactionsPage />} />
                   <Route path="transactions/:saleId" element={<TransactionDetailPage />} />
                   <Route path="recall" element={<TransactionsPage recall />} />
@@ -82,9 +90,6 @@ export default function App() {
                   <Route path="inventory/new" element={<ProductFormPage />} />
                   <Route path="inventory/:productId" element={<ProductDetailPage />} />
                   <Route path="inventory/:productId/edit" element={<ProductFormPage />} />
-                  {NAV_ITEMS.filter((item) => item.planned).map((item) => (
-                    <Route key={item.path} path={item.path} element={<ComingSoonPage item={item} />} />
-                  ))}
                   <Route path="*" element={<NotFoundPage />} />
                 </Route>
               </Route>

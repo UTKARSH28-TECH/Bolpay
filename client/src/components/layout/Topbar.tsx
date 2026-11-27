@@ -12,7 +12,7 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
   const role = user.role === "owner" ? "Owner" : "Staff";
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-line bg-surface/90 px-4 backdrop-blur lg:px-8">
+    <header className="flex h-16 items-center gap-2 border-b border-line bg-surface/90 px-4 backdrop-blur lg:px-8">
       <button type="button" onClick={onOpenMenu} aria-label="Open menu" className="flex size-10 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-subtle lg:hidden">
         <Menu className="size-5" aria-hidden />
       </button>
@@ -21,7 +21,7 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
       </div>
 
       <Dropdown label="Notifications" trigger={<Bell className="size-5" aria-hidden />}>
-        <EmptyState icon={<Bell className="size-5" aria-hidden />} title="No notifications" description="Low-stock and due-payment alerts arrive in later phases." />
+        <EmptyState icon={<Bell className="size-5" aria-hidden />} title="No notifications" description="BolPay sends no notifications. See Restock Intelligence for low stock, and Customers or Suppliers for dues." />
       </Dropdown>
 
       <Dropdown

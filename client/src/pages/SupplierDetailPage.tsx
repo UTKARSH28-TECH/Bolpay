@@ -1,5 +1,5 @@
 // One supplier: payable balance, ledger, purchases and payments.
-import { Banknote, PackagePlus, Pencil, Printer, Undo2 } from "lucide-react";
+import { Banknote, FileText, PackagePlus, Pencil, Printer, Undo2 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import { formatINR } from "../analytics/helpers.js";
@@ -14,6 +14,7 @@ import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { SkeletonRows } from "../components/ui/Skeleton.tsx";
 import { EmptyState, ErrorState } from "../components/ui/States.tsx";
 import { useToast } from "../components/ui/Toast.tsx";
+import { AdjustDialog } from "../features/accounts/AdjustDialog.tsx";
 import { effectText } from "../features/customers/shared.tsx";
 import { Pager } from "../features/inventory/shared.tsx";
 import { PurchaseList } from "../features/suppliers/PurchaseList.tsx";
@@ -63,6 +64,7 @@ function Entries({ supplier, type, version }: { supplier: Supplier; type?: Suppl
                     <Printer className="size-3" aria-hidden /> {e.number}
                   </Link>
                 )}
+                {e.type === "adjustment" && <span className="block text-xs text-muted">{e.description}</span>}
                 {e.reference && <span className="block text-xs text-faint">Ref: {e.reference}</span>}
               </>
             )
@@ -94,7 +96,7 @@ function Purchases({ supplierId }: { supplierId: string }) {
 function Detail({ supplier, reload }: { supplier: Supplier; reload: () => void }) {
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("ledger");
-  const [dialog, setDialog] = useState<"edit" | "payment" | "refund" | "status" | null>(null);
+  const [dialog, setDialog] = useState<"edit" | "payment" | "refund" | "status" | "adjust" | null>(null);
   const [version, setVersion] = useState(0);
   const [recorded, setRecorded] = useState<SupplierEntry | null>(null);
   const active = supplier.status === "active";
@@ -128,6 +130,12 @@ function Detail({ supplier, reload }: { supplier: Supplier; reload: () => void }
                 New purchase
               </ButtonLink>
             )}
+            <ButtonLink to={`/suppliers/${supplier.id}/statement`} variant="secondary" icon={<FileText className="size-4" aria-hidden />}>
+              Statement
+            </ButtonLink>
+            <Button variant="ghost" onClick={() => setDialog("adjust")}>
+              Correct balance
+            </Button>
             <Button variant="secondary" onClick={() => setDialog("edit")} icon={<Pencil className="size-4" aria-hidden />}>
               Edit
             </Button>
@@ -205,6 +213,18 @@ function Detail({ supplier, reload }: { supplier: Supplier; reload: () => void }
           onSaved={(entry) => {
             setDialog(null);
             setRecorded(entry);
+            changed();
+          }}
+        />
+      )}
+      {dialog === "adjust" && (
+        <AdjustDialog
+          kind="suppliers"
+          account={supplier}
+          onClose={() => setDialog(null)}
+          onSaved={() => {
+            setDialog(null);
+            toast("success", "Correction added to the ledger.");
             changed();
           }}
         />

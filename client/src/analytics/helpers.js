@@ -3,7 +3,7 @@ const num = (v) => (Number.isFinite(v) ? v : 0);
 /** Indian-rupee display: 450 -> "₹450", 25.5 -> "₹25.50". */
 export function formatINR(value) {
   const n = num(value);
-  return "₹" + n.toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+  return (n < 0 ? "−₹" : "₹") + Math.abs(n).toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
 }
 
 /** Makes sure every field the dashboard reads exists and is a finite number (no NaN / undefined). */

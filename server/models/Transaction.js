@@ -16,6 +16,7 @@ const itemSchema = new mongoose.Schema(
     unitPricePaise: { type: Number, min: 0 },
     subtotalPaise: { type: Number, min: 0 },
     stockMovementId: { type: mongoose.Schema.Types.ObjectId, ref: "StockMovement" },
+    costPaise: { type: Number, min: 0 }, // what the line cost the shop, when known; owner reports only
 
     // How the NLP layer matched this item (null when the user picked the product manually).
     matchedAlias: { type: String, default: null },

@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import { Counter } from "./models/Counter.js";
 import { Customer } from "./models/Customer.js";
 import { LedgerEntry } from "./models/LedgerEntry.js";
+import { Expense } from "./models/Expense.js";
 import { Purchase } from "./models/Purchase.js";
 import { Supplier } from "./models/Supplier.js";
 import { SupplierEntry } from "./models/SupplierEntry.js";
@@ -32,7 +33,7 @@ try {
   config = loadConfig(process.env);
   await connectDatabase(process.env.MONGODB_URI);
   // Unique indexes (email, SKU, barcode) must exist before the first request is accepted.
-  await Promise.all([User, Shop, Session, Transaction, Product, StockMovement, Counter, Customer, LedgerEntry, Supplier, SupplierEntry, Purchase].map((model) => model.init()));
+  await Promise.all([User, Shop, Session, Transaction, Product, StockMovement, Counter, Customer, LedgerEntry, Supplier, SupplierEntry, Purchase, Expense].map((model) => model.init()));
   console.log("MongoDB connected.");
   const { setName } = await mongoose.connection.db.admin().command({ hello: 1 });
   if (!setName) console.warn("Checkout will not work: MongoDB is not a replica set (see MONGODB_REPLICA_SET_SETUP.md).");

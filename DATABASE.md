@@ -89,5 +89,10 @@ Rehearsed on a copy of the 13 records: preview changed nothing, apply assigned 1
 
 For a full backup as well, use `mongodump` if MongoDB Database Tools are installed.
 
-## Not done yet
-New sales keep exact paise; sales saved before Phase 4 keep only floating-point rupees. There is no `status` field for reversals yet; see [ROADMAP.md](ROADMAP.md).
+### Final release
+`expenses` (new): `number`, `category`, `amountPaise`, `date`, `description`, `method`, `supplierId`, `vendorName`, `notes`, `status` (`active`, `cancelled`), `cancellation`, `history`, `revision`, `createdBy`, request id and fingerprint. `transactions.items.costPaise` (optional, new sales only), `counters.expenseSeq`, and ledger entry type `adjustment` in `ledgerentries` and `supplierentries`. No existing record was changed.
+
+Backups: `node scripts/backup.js` ([DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)).
+
+## Older records
+New sales keep exact paise; sales saved before Phase 4 keep only floating-point rupees.

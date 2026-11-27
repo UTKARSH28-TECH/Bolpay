@@ -1,4 +1,4 @@
-import { BarChart3, Mic, RefreshCw, ScanLine } from "lucide-react";
+import { BarChart3, Mic, RefreshCw, ScanLine, Sparkles, Wallet } from "lucide-react";
 import { formatDisplayDate } from "../analytics/helpers.js";
 import { fetchTodayAnalytics } from "../api/analytics.js";
 import { HourlyChart } from "../components/charts/HourlyChart.tsx";
@@ -55,6 +55,12 @@ export default function DashboardPage() {
             </ButtonLink>
             <ButtonLink to="/scan" variant="secondary" size="lg" className="!justify-start" icon={<ScanLine className="size-5" aria-hidden />}>
               Scan & Sell
+            </ButtonLink>
+            <ButtonLink to="/expenses" variant="secondary" size="lg" className="!justify-start" icon={<Wallet className="size-5" aria-hidden />}>
+              Add an expense
+            </ButtonLink>
+            <ButtonLink to="/ask" variant="secondary" size="lg" className="!justify-start" icon={<Sparkles className="size-5" aria-hidden />}>
+              Ask about your shop
             </ButtonLink>
           </CardBody>
         </Card>

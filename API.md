@@ -71,6 +71,20 @@ No endpoint takes a shop or user id.
 
 Only `name` (2–80) and `category` are required. Categories: `kirana`, `snacks_tea`, `bakery`, `pharmacy`, `stationery`, `electronics`, `clothing`, `other`. Language `en` or `hi`; currency `INR`.
 
+## Expenses, insights, reports, assistant (owner only)
+
+- `GET /expenses`: `q`, `category`, `from`, `to`, `status` (`active` default, `cancelled`, `all`), `page`. Also returns `filteredAmount`, `byCategory`, `todayAmount`, `monthAmount`, `today`.
+- `POST /expenses`: `{ requestId, category, amount, date, description, method: cash|upi|card|bank, supplierId?, vendorName?, notes? }`. 201, 200 `repeated`, 409 `IDEMPOTENCY_KEY_REUSED`. `GET /expenses/:id`.
+- `PUT /expenses/:id`: the same fields and `revision`; 409 `CHANGED`. `POST /expenses/:id/cancel`: `{ reason }`. There is no delete.
+- `GET /insights?range=today|yesterday|7d|30d|week|month|lastmonth|custom&from&to` (custom: at most 366 days).
+- `GET /reports/:type?range&from&to&q`, type: `sales`, `transactions`, `products`, `inventory`, `movements`, `purchases`, `payables`, `khata`, `expenses`, `profit`, `restock`.
+- `GET /assistant` (suggestions), `POST /assistant` `{ question }` (200 characters; 60 a minute).
+
+## Account corrections and supplier statements
+
+- `POST /customers/:id/adjustments`, `POST /suppliers/:id/adjustments` (owner): `{ requestId, direction: increase|decrease, amount, reason }`. Adds an `adjustment` ledger entry.
+- `GET /suppliers/:id/statement?from&to`: like the customer statement.
+
 ## Suppliers and purchases
 
 Purchase body: `{ requestId, supplierId, purchaseDate: "YYYY-MM-DD", invoiceNumber?, notes?, items: [{ productId, quantity, unit, unitCost }], discount?, payments?: [{ method: cash|upi|bank, amount, reference? }] }`. Totals are calculated by the server. 201, or 200 `repeated`; 400 `INVALID_SUPPLIER`, `INVALID_ITEMS`, `INVALID_TOTAL`, `INVALID_DISCOUNT`; 409 `PAYMENT_EXCEEDS_TOTAL`, `DUPLICATE_INVOICE`, `IDEMPOTENCY_KEY_REUSED`. `GET /purchases`: `q`, `supplier`, `from`, `to`, `status` (`received`, `reversed`), `page`. Money body: `{ requestId, method, amount, reference? }`; 409 `EXCEEDS_PAYABLE`, `EXCEEDS_CREDIT`. Reversal: `{ requestId, reason }`; 409 `NOT_REVERSIBLE`, `ALREADY_REVERSED`.

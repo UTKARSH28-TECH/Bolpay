@@ -62,6 +62,20 @@ Inspect and reuse existing code first. Preferred unless the project has somethin
 24. Keep code understandable and maintainable.
 25. Build incrementally.
 
+## State at the final release (27 November 2026)
+
+| Module | State |
+|---|---|
+| Dashboard, Voice POS, Checkout, Inventory, Customers and Khata, Settings | Built; speech, camera, printing and payments untested on real hardware or services |
+| Barcode | Built except inventory/audit scanning and UPC-E |
+| BolPay Pay | UPI QR and customer screen; payments are recorded, never verified; no gateway |
+| BolPay Recall | Full reversal and refunds; no partial returns, stock-adjustment undo or activity feed |
+| Suppliers, Expenses, Analytics, Restock | Built; profit is an estimate |
+| Ask BolPay AI | Rule-based, no language model |
+| Reports | Eleven reports with CSV and print; no PDF generation |
+| PWA | Installable; no offline billing and no IndexedDB queue |
+| Taxes, JWT | Not built. Cookie sessions replace JWT ([AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md)) |
+
 ## Process
 Phases 0–11 as listed in [ROADMAP.md](ROADMAP.md). Never attempt all phases at once. For each phase: review the structure, identify reusable code, explain the plan briefly, implement only that phase and its necessary dependencies, leave completed phases alone unless needed, test, fix errors, update documentation, report. Ask only when genuinely blocked.
 

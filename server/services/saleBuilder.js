@@ -36,6 +36,8 @@ export function buildSale(lines, products) {
       quantityMilli,
       unitPricePaise: product.sellingPricePaise,
       subtotalPaise,
+      // Saved for later profit estimates; never sent to the sales screens.
+      ...(Number.isInteger(product.costPricePaise) && { costPaise: linePaise(quantityMilli, product.costPricePaise) }),
       // Decimal copies, read by the dashboard and analytics.
       quantity: fromMilli(quantityMilli),
       unitPrice: fromPaise(product.sellingPricePaise),

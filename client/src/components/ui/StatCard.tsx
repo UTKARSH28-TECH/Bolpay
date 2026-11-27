@@ -25,7 +25,7 @@ export function StatCard({
       {loading ? (
         <Skeleton className="mt-3 h-8 w-24" />
       ) : (
-        <p className={cn("mt-2 break-words text-2xl font-extrabold tracking-tight sm:text-3xl", featured ? "text-nav-ink" : "text-ink")}>{value}</p>
+        <p className={cn("mt-2 break-words text-xl font-extrabold tracking-tight sm:text-2xl 2xl:text-3xl", featured ? "text-nav-ink" : "text-ink")}>{value}</p>
       )}
     </Card>
   );

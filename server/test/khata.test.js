@@ -317,7 +317,7 @@ describe("customers and khata [real MongoDB replica set]", { skip: uri ? false :
     const s = (await a.get(`/api/customers/${ravi.id}/statement?from=2026-02-01&to=${today}`)).body;
     assert.equal(s.opening, 400);
     assert.deepEqual(s.entries.map((e) => [e.type, e.effect, e.balanceAfter]), [["credit_sale", 200, 600], ["repayment", -50, 550], ["sale_reversal", -200, 350]]);
-    assert.deepEqual(s.totals, { creditSales: 200, repayments: 50, reversals: 200, refunds: 0 });
+    assert.deepEqual(s.totals, { creditSales: 200, repayments: 50, reversals: 200, refunds: 0, adjustments: 0 });
     assert.deepEqual([s.closing, s.current, s.customer.name], [350, 350, "Ravi Kumar"]);
 
     const january = (await a.get(`/api/customers/${ravi.id}/statement?from=2026-01-01&to=2026-01-31`)).body;

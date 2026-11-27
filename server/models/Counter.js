@@ -10,7 +10,8 @@ const counterSchema = new mongoose.Schema(
     paymentSeq: { type: Number },
     supplierSeq: { type: Number },
     purchaseSeq: { type: Number },
-    supplierPaymentSeq: { type: Number }
+    supplierPaymentSeq: { type: Number },
+    expenseSeq: { type: Number }
   },
   { versionKey: false }
 );

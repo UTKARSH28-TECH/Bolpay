@@ -2,14 +2,13 @@
 // authenticate + requireShop. Customers and ledger entries cannot be deleted.
 import { Router } from "express";
 import mongoose from "mongoose";
-import { localDayRange } from "../services/businessDay.js";
+import { buildStatement, recordAdjustment, validateAdjustmentEntry } from "../services/accounts.js";
 import { CheckoutError, mongoTransactions } from "../services/checkout.js";
-import { customerCode, ensureCounter, nextNumber, recordMoney } from "../services/ledger.js";
+import { customerCode, ensureCounter, nextNumber, postEntry, recordMoney } from "../services/ledger.js";
 import { fromPaise } from "../services/units.js";
 import { validateCustomer, validateMoney } from "../validation/validateCustomer.js";
 
 const PAGE_SIZE = 20;
-const STATEMENT_LIMIT = 2000;
 
 export const publicCustomer = (c) => ({
   id: String(c._id),
@@ -41,7 +40,6 @@ const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const notFound = (res) => res.status(404).json({ success: false, error: "Customer not found." });
 const invalid = (res, fields) => res.status(400).json({ success: false, error: Object.values(fields)[0], fields });
 const page = (raw) => (raw === undefined ? 1 : /^[1-9]\d{0,4}$/.test(raw) ? Number(raw) : null);
-const isDate = (t) => /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(t)) && new Date(`${t}T00:00:00Z`).toISOString().startsWith(t);
 
 export function createCustomersRouter({ Customer, LedgerEntry, Counter, Transaction, runTransaction, timeZone }) {
   const router = Router();
@@ -144,7 +142,7 @@ export function createCustomersRouter({ Customer, LedgerEntry, Counter, Transact
     const number = page(req.query.page);
     const { type } = req.query;
     if (number === null) return invalid(res, { page: "Invalid page." });
-    if (type !== undefined && !["repayment", "credit_sale", "sale_reversal", "balance_refund"].includes(type)) return invalid(res, { type: "Unknown entry type." });
+    if (type !== undefined && !["repayment", "credit_sale", "sale_reversal", "balance_refund", "adjustment"].includes(type)) return invalid(res, { type: "Unknown entry type." });
     const filter = { shopId: req.auth.shopId, customerId: customer._id, ...(type && { type }) };
     const [entries, total] = await Promise.all([
       LedgerEntry.find(filter).sort({ seq: -1 }).skip((number - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean(),
@@ -166,35 +164,45 @@ export function createCustomersRouter({ Customer, LedgerEntry, Counter, Transact
   router.get("/:id/statement", async (req, res) => {
     const customer = await load(req, res);
     if (!customer) return;
-    const { from, to } = req.query;
-    for (const [key, value] of Object.entries({ from, to })) {
-      if (value !== undefined && value !== "" && !(typeof value === "string" && isDate(value))) return invalid(res, { [key]: "Use a date." });
-    }
-    if (from && to && from > to) return invalid(res, { to: "The end date is before the start date." });
     const zone = req.auth.timeZone ?? timeZone;
-    const scope = { shopId: req.auth.shopId, customerId: customer._id };
-    const range = {};
-    if (from) range.$gte = localDayRange(from, zone).start;
-    if (to) range.$lt = localDayRange(to, zone).end;
-
-    const previous = from ? await LedgerEntry.findOne({ ...scope, createdAt: { $lt: range.$gte } }).sort({ seq: -1 }).lean() : null;
-    const entries = await LedgerEntry.find({ ...scope, ...((from || to) && { createdAt: range }) }).sort({ seq: 1 }).limit(STATEMENT_LIMIT + 1).lean();
-    if (entries.length > STATEMENT_LIMIT) return invalid(res, { from: "Too many entries for one statement. Choose a shorter period." });
-
-    const opening = previous?.balanceAfterPaise ?? 0;
-    const sum = (type) => fromPaise(entries.filter((e) => e.type === type).reduce((total, e) => total + e.amountPaise, 0));
+    const { from, to } = req.query;
+    if ([from, to].some((v) => v !== undefined && typeof v !== "string")) return invalid(res, { from: "Use a date." });
+    const statement = await buildStatement(LedgerEntry, { shopId: req.auth.shopId, customerId: customer._id }, { from, to }, zone);
+    if (statement.error) return invalid(res, { from: statement.error });
+    const { entries, sum, ...period } = statement;
     res.json({
       success: true,
       timeZone: zone,
       customer: publicCustomer(customer),
-      from: from || null,
-      to: to || null,
-      opening: fromPaise(opening),
+      ...period,
       entries: entries.map(publicEntry),
-      totals: { creditSales: sum("credit_sale"), repayments: sum("repayment"), reversals: sum("sale_reversal"), refunds: sum("balance_refund") },
-      closing: fromPaise(entries.length ? entries.at(-1).balanceAfterPaise : opening),
+      totals: { creditSales: sum("credit_sale"), repayments: sum("repayment"), reversals: sum("sale_reversal"), refunds: sum("balance_refund"), adjustments: sum("adjustment") },
       current: fromPaise(customer.balancePaise)
     });
+  });
+
+  // Opening balance or correction: owner only, with a reason, as a new entry.
+  router.post("/:id/adjustments", async (req, res) => {
+    if (req.auth.role !== "owner") return res.status(403).json({ success: false, error: "Only the shop owner can correct a balance." });
+    const customer = await load(req, res);
+    if (!customer) return;
+    const input = validateAdjustmentEntry(req.body);
+    if (!input.ok) return invalid(res, input.errors);
+    try {
+      const { entry, repeated } = await recordAdjustment({
+        Entry: LedgerEntry,
+        post: (session, fields) => postEntry(models, session, fields),
+        ownerKey: "customerId",
+        ownerId: customer._id,
+        runTransaction: transact,
+        auth: req.auth,
+        ...input.value
+      });
+      res.status(repeated ? 200 : 201).json({ success: true, ...(repeated && { repeated }), entry: publicEntry(entry), customer: publicCustomer(await Customer.findById(customer._id)) });
+    } catch (err) {
+      if (err instanceof CheckoutError) return res.status(err.status).json({ success: false, code: err.code, error: err.message });
+      throw err;
+    }
   });
 
   /** Money received from a customer (anyone) or returned to one (the owner). */

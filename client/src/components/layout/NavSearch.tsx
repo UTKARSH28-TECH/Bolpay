@@ -90,7 +90,7 @@ export function NavSearch() {
           >
             <item.icon className="size-4 text-brand" aria-hidden />
             <span className="flex-1 font-semibold">{item.label}</span>
-            <span className="text-xs text-faint">{item.planned ? "Coming soon" : item.group}</span>
+            <span className="text-xs text-faint">{item.group}</span>
           </li>
         ))}
         {results.length === 0 && <li className="px-3 py-2 text-sm text-faint">No page matches "{query}".</li>}

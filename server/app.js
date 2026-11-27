@@ -17,6 +17,9 @@ import { Purchase } from "./models/Purchase.js";
 import { Supplier } from "./models/Supplier.js";
 import { SupplierEntry } from "./models/SupplierEntry.js";
 import { createPurchasingRouters } from "./routes/purchasing.js";
+import { Expense } from "./models/Expense.js";
+import { createExpensesRouter } from "./routes/expenses.js";
+import { createBusinessRouters } from "./routes/business.js";
 import { StockMovement } from "./models/StockMovement.js";
 
 /**
@@ -75,6 +78,14 @@ export function createApp({ Transaction, Product, isDbConnected, timeZone = DEFA
     });
     app.use("/api/suppliers", requireUser, requireShop, suppliers);
     app.use("/api/purchases", requireUser, requireShop, purchases);
+    app.use("/api/expenses", requireUser, requireShop, createExpensesRouter({ Expense, Supplier, Counter, timeZone }));
+    const business = createBusinessRouters({
+      timeZone,
+      models: { Transaction, Product: models.Product, StockMovement: models.StockMovement, Expense, Purchase, Customer, Supplier }
+    });
+    app.use("/api/insights", requireUser, requireShop, business.insights);
+    app.use("/api/reports", requireUser, requireShop, business.reports);
+    app.use("/api/assistant", requireUser, requireShop, business.assistant);
   }
   app.use("/api/analytics", requireUser, requireShop, createAnalyticsRouter({ Transaction, isDbConnected, timeZone }));
 
@@ -85,6 +96,7 @@ export function createApp({ Transaction, Product, isDbConnected, timeZone = DEFA
   app.use((err, _req, res, _next) => {
     if (err.type === "entity.parse.failed") return res.status(400).json({ success: false, error: "Request body is not valid JSON." });
     if (err.type === "entity.too.large") return res.status(413).json({ success: false, error: "Request is too large." });
+    if (err.name === "CastError") return res.status(404).json({ success: false, error: "Not found." });
     console.error("[server]", err);
     res.status(500).json({ success: false, error: "Something went wrong on the server. Please try again." });
   });

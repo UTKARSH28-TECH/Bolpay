@@ -17,6 +17,7 @@ import { SkeletonRows } from "../components/ui/Skeleton.tsx";
 import { EmptyState, ErrorState } from "../components/ui/States.tsx";
 import { useToast } from "../components/ui/Toast.tsx";
 import { useAccount } from "../features/auth/AuthProvider.tsx";
+import { AdjustDialog } from "../features/accounts/AdjustDialog.tsx";
 import { CustomerDialog } from "../features/customers/CustomerDialog.tsx";
 import { MoneyDialog } from "../features/customers/MoneyDialog.tsx";
 import { BalanceText, effectText, ENTRY_LABELS, runningText } from "../features/customers/shared.tsx";
@@ -66,6 +67,7 @@ function Entries({ customer, type, version }: { customer: Customer; type?: Entry
                     <Printer className="size-3" aria-hidden /> {e.number}
                   </Link>
                 )}
+                {e.type === "adjustment" && <span className="block text-xs text-muted">{e.description}</span>}
                 {e.reference && <span className="block text-xs text-faint">Ref: {e.reference}</span>}
               </>
             )
@@ -119,7 +121,7 @@ function Detail({ customer, reload }: { customer: Customer; reload: () => void }
   const toast = useToast();
   const isOwner = user.role === "owner";
   const [tab, setTab] = useState<Tab>("ledger");
-  const [dialog, setDialog] = useState<"edit" | "repayment" | "refund" | "status" | null>(null);
+  const [dialog, setDialog] = useState<"edit" | "repayment" | "refund" | "status" | "adjust" | null>(null);
   const [version, setVersion] = useState(0);
   const [recorded, setRecorded] = useState<Entry | null>(null);
   const active = customer.status === "active";
@@ -155,6 +157,11 @@ function Detail({ customer, reload }: { customer: Customer; reload: () => void }
             <Button variant="secondary" onClick={() => setDialog("edit")} icon={<Pencil className="size-4" aria-hidden />}>
               Edit
             </Button>
+            {isOwner && (
+              <Button variant="ghost" onClick={() => setDialog("adjust")}>
+                Correct balance
+              </Button>
+            )}
             {isOwner && (
               <Button variant="ghost" onClick={() => setDialog("status")}>
                 {active ? "Deactivate" : "Reactivate"}
@@ -234,6 +241,18 @@ function Detail({ customer, reload }: { customer: Customer; reload: () => void }
           onSaved={(entry) => {
             setDialog(null);
             setRecorded(entry);
+            changed();
+          }}
+        />
+      )}
+      {dialog === "adjust" && (
+        <AdjustDialog
+          kind="customers"
+          account={customer}
+          onClose={() => setDialog(null)}
+          onSaved={() => {
+            setDialog(null);
+            toast("success", "Correction added to the ledger.");
             changed();
           }}
         />

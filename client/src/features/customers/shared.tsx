@@ -13,7 +13,8 @@ export const ENTRY_LABELS: Record<Entry["type"], string> = {
   credit_sale: "Credit sale",
   repayment: "Payment received",
   sale_reversal: "Sale reversed",
-  balance_refund: "Money returned"
+  balance_refund: "Money returned",
+  adjustment: "Balance correction"
 };
 
 /** "+₹500" adds to what the customer owes, "−₹200" takes away. */
