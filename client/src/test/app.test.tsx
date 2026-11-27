@@ -125,7 +125,7 @@ describe("navigation", () => {
     open("/");
     await screen.findByRole("heading", { name: "Dashboard" }); // after the session check
     fireEvent.click(mainNav().getByRole("link", { name: /Suppliers/ }));
-    expect(await screen.findByText(/Not built yet · planned for Phase 8/)).toBeTruthy();
+    expect(await screen.findByText(/Not built yet · planned for Phase 9/)).toBeTruthy();
   });
 
   test("unknown address shows a not-found page", async () => {

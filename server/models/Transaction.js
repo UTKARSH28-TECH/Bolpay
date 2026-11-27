@@ -29,7 +29,8 @@ const itemSchema = new mongoose.Schema(
 );
 
 // What the shopkeeper says was received. Nothing is verified with a bank or gateway.
-export const PAYMENT_METHODS = ["cash", "upi", "card"];
+export const MONEY_METHODS = ["cash", "upi", "card"];
+export const PAYMENT_METHODS = [...MONEY_METHODS, "credit"];
 export const SALE_STATUSES = ["completed", "reversed"];
 
 const paymentSchema = new mongoose.Schema(
@@ -37,7 +38,7 @@ const paymentSchema = new mongoose.Schema(
     method: { type: String, enum: PAYMENT_METHODS, required: true },
     amountPaise: { type: Number, required: true, min: 1 },
     reference: { type: String, default: "" },
-    status: { type: String, enum: ["recorded", "marked_received"], required: true }
+    status: { type: String, enum: ["recorded", "marked_received", "on_credit"], required: true }
   },
   { _id: false }
 );
@@ -48,7 +49,7 @@ const reversalSchema = new mongoose.Schema({ requestId: String, reason: String, 
 // Money the shopkeeper says was handed back. Never verified with a bank.
 const refundSchema = new mongoose.Schema({
   requestId: String,
-  method: { type: String, enum: PAYMENT_METHODS },
+  method: { type: String, enum: MONEY_METHODS },
   amountPaise: { type: Number, min: 1 },
   reference: { type: String, default: "" },
   recordedAt: Date,
@@ -79,6 +80,10 @@ const transactionSchema = new mongoose.Schema(
     shop: { name: String, phone: String, address: { line1: String, line2: String, city: String, state: String, pincode: String } }, // as it was
     soldBy: { userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" }, name: String },
 
+    // Who bought, when the sale is linked to a customer (as they were then).
+    customer: { customerId: { type: mongoose.Schema.Types.ObjectId, ref: "Customer" }, code: String, name: String, phone: String },
+    creditPaise: { type: Number, min: 0 }, // the part put on the customer's khata
+
     reversal: { type: reversalSchema, default: undefined },
     refunds: { type: [refundSchema], default: undefined },
     refundedPaise: { type: Number, min: 0 }
@@ -90,5 +95,7 @@ transactionSchema.index({ shopId: 1, confirmedAt: -1 });
 transactionSchema.index({ shopId: 1, idempotencyKey: 1 }, { unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } } });
 
 transactionSchema.index({ shopId: 1, saleNumber: 1 }, { unique: true, partialFilterExpression: { saleNumber: { $type: "string" } } });
+
+transactionSchema.index({ shopId: 1, "customer.customerId": 1, confirmedAt: -1 });
 
 export const Transaction = mongoose.model("Transaction", transactionSchema); // collection: transactions

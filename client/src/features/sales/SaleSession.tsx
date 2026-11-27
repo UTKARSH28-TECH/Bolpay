@@ -126,7 +126,7 @@ function useSaleState(defaultLang: string, shopId: string) {
     saving.current = true;
     dispatch({ type: "save", save: { status: "saving" } });
     try {
-      const { transaction, repeated } = await saveTransaction(salePayload(cart, products ?? [], { discount: totals.discount, payments: totals.payments }));
+      const { transaction, repeated } = await saveTransaction(salePayload(cart, products ?? [], { discount: totals.discount, payments: totals.payments, customerId: checkout.customer?.id }));
       dispatch({ type: "save", save: { status: "saved", transactionId: transaction._id, saleNumber: transaction.saleNumber, total: transaction.total, repeated } });
       setSavedVersion((v) => v + 1);
       toast("success", repeated ? "This bill had already been saved." : "Sale saved.");

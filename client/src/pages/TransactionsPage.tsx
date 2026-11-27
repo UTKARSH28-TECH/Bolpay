@@ -39,6 +39,7 @@ function Row({ sale, timeZone }: { sale: SaleRow; timeZone: string }) {
           </p>
           <p className="text-xs text-faint">
             {dateTime(sale.confirmedAt, timeZone)} · {paymentLabel(sale.payments)}
+            {sale.customerName ? ` · ${sale.customerName}` : ""}
           </p>
         </div>
         <div className="shrink-0 text-right tabular-nums">
@@ -156,6 +157,7 @@ export default function TransactionsPage({ recall = false }: { recall?: boolean 
                       <option value="cash">Includes cash</option>
                       <option value="upi">Includes UPI</option>
                       <option value="card">Includes card</option>
+                      <option value="credit">Includes khata credit</option>
                       <option value="split">Split payments</option>
                     </Select>
                   )}

@@ -29,6 +29,7 @@ function Receipt({ sale, timeZone }: { sale: Sale; timeZone: string }) {
               Refund recorded by the shop: {money(r.amountPaise)} ({METHOD_NAMES[r.method]})
             </p>
           ))}
+          {Boolean(sale.creditPaise) && <p className="text-xs">Khata credit of {money(sale.creditPaise!)} removed.</p>}
           {!sale.refunds?.length && <p className="text-xs">No refund recorded.</p>}
         </div>
       )}
@@ -46,6 +47,14 @@ function Receipt({ sale, timeZone }: { sale: Sale; timeZone: string }) {
           <dt>Date</dt>
           <dd>{when}</dd>
         </div>
+        {sale.customer && (
+          <div className="flex justify-between gap-3">
+            <dt>Customer</dt>
+            <dd className="text-right">
+              {sale.customer.name} ({sale.customer.code})
+            </dd>
+          </div>
+        )}
         {sale.soldBy && (
           <div className="flex justify-between">
             <dt>Served by</dt>
@@ -101,7 +110,7 @@ function Receipt({ sale, timeZone }: { sale: Sale; timeZone: string }) {
             <div key={p.method}>
               <p className="flex justify-between">
                 <span>
-                  {METHOD_NAMES[p.method]} · {p.status === "marked_received" ? "marked received by the shop" : "recorded by the shop"}
+                  {METHOD_NAMES[p.method]} · {p.status === "marked_received" ? "marked received by the shop" : p.status === "on_credit" ? "on credit, not yet paid at the sale" : "recorded by the shop"}
                 </span>
                 <span className="tabular-nums">{money(p.amountPaise)}</span>
               </p>

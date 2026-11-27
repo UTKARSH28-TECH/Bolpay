@@ -12,7 +12,7 @@ export class SaleError extends Error {
 
 const NO_CONNECTION = "Could not connect to the server. Press save again: this bill will not be recorded twice.";
 
-const EXPLAINED = ["PRICE_CHANGED", "INVALID_ITEMS", "IDEMPOTENCY_KEY_REUSED", "INSUFFICIENT_STOCK", "PAYMENT_MISMATCH", "INVALID_DISCOUNT", "TRANSACTIONS_UNAVAILABLE"];
+const EXPLAINED = ["PRICE_CHANGED", "INVALID_ITEMS", "IDEMPOTENCY_KEY_REUSED", "INSUFFICIENT_STOCK", "PAYMENT_MISMATCH", "INVALID_DISCOUNT", "INVALID_CUSTOMER", "TRANSACTIONS_UNAVAILABLE"];
 
 /** Resolves with { transaction, repeated }, or throws a SaleError with a user-friendly message. */
 export async function saveTransaction(payload) {

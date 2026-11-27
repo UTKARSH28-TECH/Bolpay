@@ -157,7 +157,7 @@ export function billView(cart: Cart, products: CatalogueProduct[]) {
 export function salePayload(
   cart: Cart,
   products: CatalogueProduct[],
-  paid: { discount?: { type: "amount" | "percent"; value: number }; payments: PaymentInput[] } = { payments: [] }
+  paid: { discount?: { type: "amount" | "percent"; value: number }; payments: PaymentInput[]; customerId?: string } = { payments: [] }
 ) {
   const { lines } = billView(cart, products);
   return {
@@ -165,6 +165,7 @@ export function salePayload(
     transcript: cart.heard.join(" | ").slice(0, 500),
     ...(paid.discount && { discount: paid.discount }),
     payments: paid.payments,
+    ...(paid.customerId && { customerId: paid.customerId }),
     items: lines.map(({ line, product, quantity }) => {
       // Parser scores are kept only when its best candidate is the product on the line.
       const match = line.explain.map((e) => e.item).find((item) => item.bestCandidate?.productId === line.productId);

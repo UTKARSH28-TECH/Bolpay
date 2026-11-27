@@ -2,23 +2,25 @@
 import { MonitorSmartphone } from "lucide-react";
 import { Link } from "react-router";
 import { formatINR } from "../../analytics/helpers.js";
-import { METHOD_NAMES, METHODS, type Mode } from "../../checkout/checkout.ts";
+import { METHOD_NAMES, SALE_METHODS, type Mode } from "../../checkout/checkout.ts";
 import { Button } from "../../components/ui/Button.tsx";
 import { Field, Select, TextInput } from "../../components/ui/Form.tsx";
 import { ErrorState } from "../../components/ui/States.tsx";
 import { cn } from "../../lib/cn.ts";
 import { useAccount } from "../auth/AuthProvider.tsx";
+import { CustomerPicker } from "../customers/CustomerPicker.tsx";
+import { balanceText } from "../customers/shared.tsx";
 import { useSaleSession } from "./SaleSession.tsx";
 import { UpiQr } from "./UpiQr.tsx";
 
-const MODES: Array<[Mode, string]> = [...METHODS.map((m) => [m, METHOD_NAMES[m]] as [Mode, string]), ["split", "Split"]];
+const MODES: Array<[Mode, string]> = [...SALE_METHODS.map((m) => [m, METHOD_NAMES[m]] as [Mode, string]), ["split", "Split"]];
 const money = (paise: number) => formatINR(paise / 100);
 
 export function CheckoutPanel() {
   const shop = useAccount().shop!; // only reachable with a shop (RequireShop)
   const { cart, view, checkout, setCheckout, totals, save, busy } = useSaleSession();
   const saving = cart.save.status === "saving";
-  const { payablePaise, discountPaise, discountProblem, paymentProblem, upiPaise, upiReceived } = totals;
+  const { payablePaise, discountPaise, discountProblem, paymentProblem, upiPaise, upiReceived, creditPaise } = totals;
   const subtotalPaise = Math.round(view.total * 100);
   const short = view.lines.some((l) => l.stockWarning);
   const priced = view.lines.every((l) => !l.problem);
@@ -61,14 +63,16 @@ export function CheckoutPanel() {
         </dl>
       </div>
 
+      <CustomerPicker selected={checkout.customer} disabled={saving} onSelect={(customer) => setCheckout({ customer })} />
+
       <fieldset disabled={saving}>
         <legend className="mb-1.5 text-xs font-semibold text-muted">Paid by</legend>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-5 gap-1">
           {MODES.map(([mode, label]) => (
             <label
               key={mode}
               className={cn(
-                "cursor-pointer rounded-xl border px-2 py-2 text-center text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand",
+                "cursor-pointer rounded-xl border px-1 py-2 text-center text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand",
                 checkout.mode === mode ? "border-brand bg-brand-soft text-brand-strong" : "border-line-strong bg-surface text-muted"
               )}
             >
@@ -80,13 +84,19 @@ export function CheckoutPanel() {
       </fieldset>
 
       {checkout.mode === "split" && (
-        <div className="grid grid-cols-3 gap-2">
-          {METHODS.map((m) => (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {SALE_METHODS.map((m) => (
             <Field key={m} label={`${METHOD_NAMES[m]} (₹)`}>
               {(field) => <TextInput {...field} inputMode="decimal" disabled={saving} value={checkout.split[m]} onChange={(e) => setCheckout({ split: { ...checkout.split, [m]: e.target.value } })} />}
             </Field>
           ))}
         </div>
+      )}
+
+      {creditPaise > 0 && checkout.customer && (
+        <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm font-semibold text-warning">
+          {money(creditPaise)} goes on the khata. After this sale: {balanceText((Math.round(checkout.customer.balance * 100) + creditPaise) / 100)}
+        </p>
       )}
 
       {totals.payments.some((p) => p.method === "card") && (

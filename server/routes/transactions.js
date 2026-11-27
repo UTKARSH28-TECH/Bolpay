@@ -23,9 +23,9 @@ const unavailable = (res) => res.status(503).json({ success: false, error: "Data
  * Models and `runTransaction` are injected so the routes can be tested.
  * Must be mounted behind authentication: req.auth.shopId decides which shop's data is used.
  */
-export function createTransactionsRouter({ Transaction, Product, StockMovement, Counter, runTransaction, isDbConnected, timeZone = DEFAULT_TIME_ZONE }) {
+export function createTransactionsRouter({ Transaction, Product, StockMovement, Counter, Customer, LedgerEntry, runTransaction, isDbConnected, timeZone = DEFAULT_TIME_ZONE }) {
   const router = Router();
-  const models = { Transaction, Product, StockMovement, Counter };
+  const models = { Transaction, Product, StockMovement, Counter, Customer, LedgerEntry };
   const transact = runTransaction ?? ((fn) => mongoTransactions(Transaction.db)(fn));
 
   // GET /api/transactions?limit=5  (latest first, read-only)

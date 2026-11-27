@@ -24,6 +24,12 @@ All paths are under `/api`. JSON in and out. Responses include `success`; failur
 | `GET /products/catalogue` | session, shop | Active products for Voice POS |
 | `GET /products/lookup?barcode=` | session, shop | Products carrying a barcode |
 | `GET /analytics/today` | session, shop | Today's figures for my shop |
+| `GET /customers`, `GET /customers/:id` | session, shop | List, search, details |
+| `POST /customers`, `PUT /customers/:id` | session, shop (status: owner) | Add, edit, deactivate |
+| `GET /customers/:id/ledger`, `.../ledger/:entryId` | session, shop | Khata entries |
+| `GET /customers/:id/statement?from&to` | session, shop | Statement |
+| `POST /customers/:id/repayments` | session, shop | Record money received |
+| `POST /customers/:id/balance-refunds` | owner | Record money handed back |
 | `GET /products`, `GET /products/:id` | session, shop | List, search, details |
 | `POST /products`, `PUT /products/:id` | owner | Create, edit |
 | `DELETE /products/:id`, `POST /products/:id/restore` | owner | Soft delete, restore |
@@ -59,6 +65,12 @@ No endpoint takes a shop or user id.
 ```
 
 Only `name` (2–80) and `category` are required. Categories: `kirana`, `snacks_tea`, `bakery`, `pharmacy`, `stationery`, `electronics`, `clothing`, `other`. Language `en` or `hi`; currency `INR`.
+
+## Customers and khata
+
+Customer body: `name` (2–80), `phone`, `address`, `notes`, `status`. Balances are never read from a request. `GET /customers`: `q`, `status` (`active`, `inactive`, `all`), `due=true`, `page`, `limit`; also answers `outstanding: { amount, customers }`. Money body: `{ requestId, method: cash|upi|card, amount, reference? }`; 409 `EXCEEDS_BALANCE` / `EXCEEDS_ADVANCE` (`available`), `IDEMPOTENCY_KEY_REUSED`. 409 `DUPLICATE_PHONE`.
+
+Checkout takes `customerId` (optional) and the payment method `credit` (needs a customer); 400 `INVALID_CUSTOMER`. `GET /transactions/history` also filters by `customer` and `method=credit`. A sale's refunds are limited to the amount less its `credit`.
 
 ## Checkout
 

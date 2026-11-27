@@ -1,10 +1,10 @@
 // Reversing a sale and recording a refund. They are separate on purpose: returning goods to stock
 // says nothing about whether the money has been handed back.
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { formatINR } from "../../analytics/helpers.js";
 import { ApiError } from "../../api/account.ts";
 import { recordRefund, reverseSale, type Sale } from "../../api/sales.ts";
-import { METHOD_NAMES, METHODS, textPaise, type Method } from "../../checkout/checkout.ts";
+import { METHOD_NAMES, METHODS, textPaise, type MoneyMethod } from "../../checkout/checkout.ts";
 import { Button } from "../../components/ui/Button.tsx";
 import { Dialog } from "../../components/ui/Dialog.tsx";
 import { Field, Select, TextInput } from "../../components/ui/Form.tsx";
@@ -24,10 +24,12 @@ function useSubmit(onClose: () => void, onChanged: () => void) {
   // One id for as long as the dialog is open: pressing again after a lost answer cannot repeat it.
   const [requestId] = useState(newSaleKey);
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
   const [failure, setFailure] = useState("");
 
   async function submit(send: (requestId: string) => Promise<unknown>, done: string) {
-    if (busy) return;
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true);
     setFailure("");
     try {
@@ -37,6 +39,7 @@ function useSubmit(onClose: () => void, onChanged: () => void) {
       onClose();
     } catch (e) {
       setFailure((e as ApiError).message);
+      sending.current = false;
       setBusy(false);
       onChanged(); // someone else may have changed the sale
     }
@@ -70,6 +73,11 @@ export function ReverseDialog({ sale, onClose, onChanged }: Props) {
         <p className="text-sm text-muted">
           The whole sale is reversed and all its items go back into stock. The original sale is kept. <strong className="text-ink">This does not refund any money.</strong>
         </p>
+        {Boolean(sale.creditPaise) && (
+          <p className="text-sm text-muted">
+            {formatINR(sale.creditPaise! / 100)} of khata credit will be taken off {sale.customer?.name}'s account. Payments they already made stay on record.
+          </p>
+        )}
         <Field label="Reason" hint="Required. 3 to 200 characters.">
           {(field) => <TextInput {...field} maxLength={200} autoFocus value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
@@ -92,8 +100,10 @@ export function ReverseDialog({ sale, onClose, onChanged }: Props) {
 
 export function RefundDialog({ sale, onClose, onChanged }: Props) {
   const { submit, busy, failure } = useSubmit(onClose, onChanged);
-  const duePaise = (sale.totalPaise ?? 0) - (sale.refundedPaise ?? 0);
-  const [method, setMethod] = useState<Method>(sale.payments?.length === 1 ? sale.payments[0].method : "cash");
+  // Only money paid at the sale can be refunded here; credit is settled through the khata.
+  const duePaise = (sale.totalPaise ?? 0) - (sale.creditPaise ?? 0) - (sale.refundedPaise ?? 0);
+  const paidWith = sale.payments?.filter((p) => p.method !== "credit") ?? [];
+  const [method, setMethod] = useState<MoneyMethod>(paidWith.length === 1 ? (paidWith[0].method as MoneyMethod) : "cash");
   const [amount, setAmount] = useState(String(duePaise / 100));
   const [reference, setReference] = useState("");
   const [given, setGiven] = useState(false);
@@ -113,7 +123,7 @@ export function RefundDialog({ sale, onClose, onChanged }: Props) {
         <p className="text-sm text-muted">BolPay only writes down what you did. It does not send money or check that any arrived.</p>
         <Field label="Refunded by">
           {(field) => (
-            <Select {...field} value={method} onChange={(e) => setMethod(e.target.value as Method)}>
+            <Select {...field} value={method} onChange={(e) => setMethod(e.target.value as MoneyMethod)}>
               {METHODS.map((m) => (
                 <option key={m} value={m}>
                   {METHOD_NAMES[m]}

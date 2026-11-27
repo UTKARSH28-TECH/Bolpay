@@ -15,7 +15,9 @@ Each phase starts only after approval, and ends with passing tests, updated docs
 | 5 | Barcode scanner | Done (26 Nov 2026); automated and simulated checks only, real camera not yet tested |
 | 6 | Checkout and stock integrity | Done (26 Nov 2026); no real payment or printer tested |
 | 7 | Transactions and BolPay Recall | Done (27 Nov 2026); partial returns deferred; not tested by hand |
-| 8–11 | See below | Not started |
+| 8 | Customers and Khata | Done (27 Nov 2026); not tested by hand |
+| 9 | Suppliers and purchasing | Not started |
+| Later | Expenses, analytics and restock, AI assistant, reports/offline/deployment | Not started; to be re-numbered |
 
 ## Decisions to make early
 
@@ -106,6 +108,8 @@ Delivered: see [PHASE7_REPORT.md](PHASE7_REPORT.md): history, recall, full sale 
 **Depends on:** Phases 3 and 6.
 
 ### Phase 8 — Customers, Khata, suppliers, expenses
+Delivered as Phase 8: customers and Khata only, see [PHASE8_REPORT.md](PHASE8_REPORT.md). Suppliers and purchasing are now Phase 9; expenses are unscheduled. The numbers of the sections below predate this change.
+
 - Customer ledger, credit sales, repayments, statements, dues.
 - Suppliers, purchases that add stock, supplier dues, expense categories.
 - Ledger entries are reversible in the same way as sales.

@@ -1,10 +1,13 @@
 // Discount and payment arithmetic for the checkout screen, in whole paise.
 // The server calculates the same things again from its own prices and has the last word.
 
-export type Method = "cash" | "upi" | "card";
+export type MoneyMethod = "cash" | "upi" | "card";
+/** "credit" is not money: it goes on the customer's khata. */
+export type Method = MoneyMethod | "credit";
 export type Mode = Method | "split";
-export const METHODS: Method[] = ["cash", "upi", "card"];
-export const METHOD_NAMES: Record<Method, string> = { cash: "Cash", upi: "UPI", card: "Card" };
+export const METHODS: MoneyMethod[] = ["cash", "upi", "card"];
+export const SALE_METHODS: Method[] = [...METHODS, "credit"];
+export const METHOD_NAMES: Record<Method, string> = { cash: "Cash", upi: "UPI", card: "Card", credit: "Khata" };
 
 export interface CheckoutState {
   discountType: "none" | "amount" | "percent";
@@ -15,16 +18,18 @@ export interface CheckoutState {
   upiReceivedPaise: number | null;
   upiReference: string;
   cardReference: string;
+  customer: { id: string; name: string; code: string; balance: number } | null;
 }
 
 export const emptyCheckout = (): CheckoutState => ({
   discountType: "none",
   discountValue: "",
   mode: "cash",
-  split: { cash: "", upi: "", card: "" },
+  split: { cash: "", upi: "", card: "", credit: "" },
   upiReceivedPaise: null,
   upiReference: "",
-  cardReference: ""
+  cardReference: "",
+  customer: null
 });
 
 export interface PaymentInput {
@@ -61,12 +66,13 @@ export function checkoutView(subtotalPaise: number, state: CheckoutState) {
   const payablePaise = subtotalPaise - discountPaise;
 
   const amounts: Array<[Method, number | null]> =
-    state.mode === "split" ? METHODS.map((m) => [m, textPaise(state.split[m])]) : [[state.mode, payablePaise]];
+    state.mode === "split" ? SALE_METHODS.map((m) => [m, textPaise(state.split[m])]) : [[state.mode, payablePaise]];
   const invalid = amounts.some(([, paise]) => paise === null);
   const used = amounts.filter((a): a is [Method, number] => (a[1] ?? 0) > 0);
   const remainingPaise = payablePaise - used.reduce((sum, [, paise]) => sum + paise, 0);
   const upiPaise = used.find(([m]) => m === "upi")?.[1] ?? 0;
   const upiReceived = upiPaise > 0 && state.upiReceivedPaise === upiPaise;
+  const creditPaise = used.find(([m]) => m === "credit")?.[1] ?? 0;
 
   const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
   const paymentProblem = invalid
@@ -75,7 +81,9 @@ export function checkoutView(subtotalPaise: number, state: CheckoutState) {
       ? `${rupees(remainingPaise)} is still to be paid.`
       : remainingPaise < 0
         ? `That is ${rupees(-remainingPaise)} more than the amount to pay.`
-        : upiPaise > 0 && !upiReceived
+        : creditPaise > 0 && !state.customer
+          ? "Choose a customer to put this on the khata."
+          : upiPaise > 0 && !upiReceived
           ? "Mark the UPI payment as received once the money has arrived."
           : "";
 
@@ -84,5 +92,5 @@ export function checkoutView(subtotalPaise: number, state: CheckoutState) {
     return { method, amount: paise / 100, ...(reference && { reference }), ...(method === "upi" && upiReceived && { received: true as const }) };
   });
 
-  return { discount, discountPaise, discountProblem, payablePaise, payments, upiPaise, upiReceived, remainingPaise, paymentProblem };
+  return { discount, discountPaise, discountProblem, payablePaise, payments, upiPaise, upiReceived, creditPaise, remainingPaise, paymentProblem };
 }

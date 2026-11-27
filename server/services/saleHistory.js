@@ -1,11 +1,12 @@
 // Searching a shop's past sales. Everything is filtered and paged by the database.
+import mongoose from "mongoose";
 import { localDayRange } from "./businessDay.js";
 import { saleNumberLabel } from "./checkout.js";
 import { fromPaise, toPaise } from "./units.js";
 
 export const PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 50;
-const METHODS = ["cash", "upi", "card", "split"];
+const METHODS = ["cash", "upi", "card", "credit", "split"];
 const STATUSES = ["completed", "reversed"];
 
 const isDate = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(`${text}T00:00:00Z`)) && new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);
@@ -14,7 +15,7 @@ const isDate = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.
 export function parseHistoryQuery(raw) {
   const errors = {};
   const text = {};
-  for (const key of ["number", "from", "to", "method", "status", "amount", "page", "limit"]) {
+  for (const key of ["number", "from", "to", "method", "status", "amount", "customer", "page", "limit"]) {
     const value = raw[key];
     if (value === undefined || value === "") continue;
     if (typeof value !== "string" || value.length > 30) errors[key] = "Invalid value.";
@@ -46,6 +47,10 @@ export function parseHistoryQuery(raw) {
     if (paise === null) errors.amount = "Enter an amount such as 58.50.";
     else query.amountPaise = paise;
   }
+  if (text.customer) {
+    if (!/^[a-f0-9]{24}$/i.test(text.customer)) errors.customer = "Unknown customer.";
+    else query.customerId = text.customer;
+  }
   for (const [key, max] of [["page", 100_000], ["limit", MAX_PAGE_SIZE]]) {
     if (text[key] === undefined) continue;
     const value = Number(text[key]);
@@ -58,6 +63,7 @@ export function parseHistoryQuery(raw) {
 export function historyFilter(query, timeZone) {
   const and = [];
   if (query.saleNumber) and.push({ saleNumber: query.saleNumber });
+  if (query.customerId) and.push({ "customer.customerId": new mongoose.Types.ObjectId(query.customerId) });
   if (query.from || query.to) {
     const range = {};
     if (query.from) range.$gte = localDayRange(query.from, timeZone).start;
@@ -84,6 +90,7 @@ const row = (doc) => ({
   status: doc.status ?? "completed",
   beforeCheckout: !doc.status,
   refunded: fromPaise(doc.refundedPaise ?? 0),
+  ...(doc.customer?.name && { customerName: doc.customer.name }),
   itemCount: doc.items.length,
   itemNames: doc.items.slice(0, 3).map((i) => i.productName)
 });
@@ -91,7 +98,7 @@ const row = (doc) => ({
 /** `sales` is a shop-scoped Transaction accessor. */
 export async function searchSales(sales, query, timeZone) {
   const filter = historyFilter(query, timeZone);
-  const fields = { saleNumber: 1, confirmedAt: 1, total: 1, discount: 1, payments: 1, status: 1, refundedPaise: 1, "items.productName": 1 };
+  const fields = { saleNumber: 1, confirmedAt: 1, total: 1, discount: 1, payments: 1, status: 1, refundedPaise: 1, "customer.name": 1, "items.productName": 1 };
   const [docs, total] = await Promise.all([
     sales.find(filter, fields).sort({ confirmedAt: -1, _id: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).lean(),
     sales.count(filter)

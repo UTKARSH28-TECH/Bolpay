@@ -10,6 +10,9 @@ import { createTransactionsRouter } from "./routes/transactions.js";
 import { createAnalyticsRouter } from "./routes/analytics.js";
 import { DEFAULT_TIME_ZONE } from "./services/businessDay.js";
 import { Counter } from "./models/Counter.js";
+import { Customer } from "./models/Customer.js";
+import { LedgerEntry } from "./models/LedgerEntry.js";
+import { createCustomersRouter } from "./routes/customers.js";
 import { StockMovement } from "./models/StockMovement.js";
 
 /**
@@ -45,10 +48,15 @@ export function createApp({ Transaction, Product, isDbConnected, timeZone = DEFA
     Product: Product ?? models?.Product,
     StockMovement: models?.StockMovement ?? StockMovement,
     Counter,
+    Customer,
+    LedgerEntry,
     isDbConnected,
     timeZone,
     ...checkout // tests may replace the models or the transaction runner
   }));
+  if (models) {
+    app.use("/api/customers", requireUser, requireShop, createCustomersRouter({ Customer, LedgerEntry, Counter, Transaction, timeZone, ...checkout }));
+  }
   app.use("/api/analytics", requireUser, requireShop, createAnalyticsRouter({ Transaction, isDbConnected, timeZone }));
 
   app.use((req, res) => res.status(404).json({ success: false, error: "Not found." }));

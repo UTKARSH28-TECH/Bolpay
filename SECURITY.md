@@ -1,6 +1,6 @@
 # BolPay — Security
 
-State after Phase 7. This is a college project that has not had an independent security review. Do not expose it to the public internet as it stands.
+State after Phase 8. This is a college project that has not had an independent security review. Do not expose it to the public internet as it stands.
 
 ## In place
 
@@ -44,6 +44,8 @@ Most of these have automated tests in `server/test`; the network binding and Git
 **Data**
 - Matching runs in the browser: the server controls price, units and ownership, but not which product the shopkeeper chose.
 - Camera frames are decoded in the browser and are not uploaded or stored.
+- Customer names, phone numbers and addresses are personal data, stored unencrypted in the local database and its backups. Any staff member of the shop can read them.
+- Only the owner can deactivate a customer or return money to one. Staff can give credit without a limit.
 - Only the owner can reverse a sale or record a refund; staff can search and read all of the shop's sales.
 - Payments and refunds are whatever the shopkeeper enters; nothing is checked with a bank. Staff can give discounts without a limit.
 - A UPI ID is checked for shape only. Only the owner can change it.

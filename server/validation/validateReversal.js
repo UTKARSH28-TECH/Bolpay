@@ -1,6 +1,6 @@
 // Shapes of reversal and refund requests.
 import { toPaise } from "../services/units.js";
-import { PAYMENT_METHODS } from "./validateSale.js";
+import { MONEY_METHODS } from "./validateSale.js";
 
 const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const text = (value) => (typeof value === "string" ? value.trim() : null);
@@ -18,7 +18,7 @@ export function validateRefund(body) {
   const errors = {};
   const { requestId, method, amount, reference = "" } = body && typeof body === "object" ? body : {};
   if (!(typeof requestId === "string" && REQUEST_ID.test(requestId))) errors.requestId = "A request id is required.";
-  if (!PAYMENT_METHODS.includes(method)) errors.method = "Choose cash, UPI or card.";
+  if (!MONEY_METHODS.includes(method)) errors.method = "Choose cash, UPI or card.";
   const amountPaise = toPaise(amount);
   if (!(amountPaise > 0)) errors.amount = "Enter an amount above 0 with at most 2 decimals.";
   const note = text(reference);

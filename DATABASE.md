@@ -31,6 +31,14 @@ Fields and rules: [PRODUCT_MODEL.md](PRODUCT_MODEL.md). Indexes: `{ shopId, isDe
 ### Reversal fields (Phase 7)
 `transactions.status` can be `reversed`, with `reversal` (`reason`, `reversedAt`, `reversedBy`, request id), `refunds[]` (`method`, `amountPaise`, `reference`, `recordedAt`, `recordedBy`, request id) and `refundedPaise`. `stockmovements` gained type `sale_reversal`, `reversalId`, and an index on (`shopId`, `saleId`). Nothing is deleted.
 
+### customers (Phase 8)
+`shopId`, `code` (unique per shop), `name`, `phone` (unique per shop when present), `address`, `notes`, `status`, `balancePaise`, `ledgerSeq`, `createdBy`, timestamps. Never deleted.
+
+### ledgerentries (Phase 8)
+Append-only. `shopId`, `customerId`, `seq` (unique per customer), `type`, `amountPaise`, `effectPaise`, `balanceAfterPaise`, `saleId`, `saleNumber`, `reversalId`, `number`, `method`, `reference`, `description`, `recordedBy`, `requestId`, `createdAt`. Unique (`shopId`, `saleId`, `type`) and (`shopId`, `requestId`).
+
+`transactions` gained `customer` and `creditPaise`; `counters` gained `customerSeq` and `paymentSeq`. No existing record was changed.
+
 ### counters
 One document per shop: `shopId` (unique), `seq`, the last sale number used.
 

@@ -42,22 +42,21 @@ export const NAV_ITEMS: NavItem[] = [
     path: "/customers",
     label: "Customers & Khata",
     group: "Management",
-    icon: Users,
-    planned: { phase: 8, summary: "Customer profiles and credit ledger.", features: ["Credit sales and repayments", "Outstanding balances", "Statements"] }
+    icon: Users
   },
   {
     path: "/suppliers",
     label: "Suppliers",
     group: "Management",
     icon: Truck,
-    planned: { phase: 8, summary: "Who you buy from and what you owe.", features: ["Supplier profiles", "Purchase records", "Supplier dues"] }
+    planned: { phase: 9, summary: "Who you buy from and what you owe.", features: ["Supplier profiles", "Purchase records", "Supplier dues"] }
   },
   {
     path: "/expenses",
     label: "Expenses",
     group: "Management",
     icon: History,
-    planned: { phase: 8, summary: "Track what the shop spends.", features: ["Expense categories", "Daily and monthly totals", "Expense history"] }
+    planned: { phase: 9, summary: "Track what the shop spends.", features: ["Expense categories", "Daily and monthly totals", "Expense history"] }
   },
   { path: "/analytics", label: "Analytics & Reports", group: "Intelligence", icon: BarChart3 },
   {

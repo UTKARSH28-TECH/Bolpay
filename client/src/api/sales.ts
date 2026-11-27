@@ -1,12 +1,12 @@
 // Past sales: search, details, reversal and refunds. Checking out is in transactions.js.
-import type { Method } from "../checkout/checkout.ts";
+import type { Method, MoneyMethod } from "../checkout/checkout.ts";
 import { call } from "./account.ts";
 import { apiFetch } from "./apiFetch.js";
 import type { Movement } from "./products.ts";
 
 export interface Refund {
   _id: string;
-  method: Method;
+  method: MoneyMethod;
   amountPaise: number;
   reference: string;
   recordedAt: string;
@@ -24,7 +24,9 @@ export interface Sale {
   subtotalPaise?: number;
   totalPaise?: number;
   discount?: { type: "amount" | "percent"; value: number; amountPaise: number };
-  payments?: Array<{ method: Method; amountPaise: number; reference: string; status: "recorded" | "marked_received" }>;
+  payments?: Array<{ method: Method; amountPaise: number; reference: string; status: "recorded" | "marked_received" | "on_credit" }>;
+  customer?: { customerId: string; code: string; name: string; phone?: string };
+  creditPaise?: number;
   shop?: { name: string; phone: string; address: { line1?: string; line2?: string; city?: string; state?: string; pincode?: string } };
   soldBy?: { name: string };
   reversal?: { reason: string; reversedAt: string; reversedBy?: { name: string } };
@@ -52,6 +54,7 @@ export interface SaleRow {
   refunded: number;
   itemCount: number;
   itemNames: string[];
+  customerName?: string;
 }
 
 export interface SaleQuery {
@@ -61,6 +64,7 @@ export interface SaleQuery {
   to?: string;
   method?: string;
   status?: string;
+  customer?: string;
   page?: number;
   limit?: number;
 }
@@ -75,5 +79,5 @@ const one = (id: string) => `/api/transactions/${encodeURIComponent(id)}`;
 
 export const getSale = (id: string) => call<SaleDetail>(apiFetch, "GET", one(id));
 export const reverseSale = (id: string, input: { requestId: string; reason: string }) => call<{ transaction: Sale; repeated?: boolean }>(apiFetch, "POST", `${one(id)}/reversal`, input);
-export const recordRefund = (id: string, input: { requestId: string; method: Method; amount: number; reference: string }) =>
+export const recordRefund = (id: string, input: { requestId: string; method: MoneyMethod; amount: number; reference: string }) =>
   call<{ transaction: Sale; repeated?: boolean }>(apiFetch, "POST", `${one(id)}/refunds`, input);

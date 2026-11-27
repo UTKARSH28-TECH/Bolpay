@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import mongoose from "mongoose";
 import { movementFor } from "./inventory.js";
+import { ensureCounter, postEntry } from "./ledger.js";
 import { buildSale } from "./saleBuilder.js";
 import { scopeToShop } from "./shopScope.js";
 import { fromMilli, fromPaise, toMilli, unitLabel } from "./units.js";
@@ -20,13 +21,14 @@ export class CheckoutError extends Error {
 export const saleNumberLabel = (seq) => `S-${String(seq).padStart(6, "0")}`;
 
 /** Identifies the whole checkout (not the server's prices), to tell a retry from a different one. */
-export const checkoutHash = ({ lines, discount, payments }) =>
+export const checkoutHash = ({ lines, discount, payments, customerId }) =>
   createHash("sha256")
     .update(
       JSON.stringify({
         items: lines.map((l) => [l.productId, toMilli(l.quantity, l.unit), l.unit]),
         discount: discount ? [discount.type, discount.valueHundredths] : null,
-        payments: [...payments].sort((a, b) => a.method.localeCompare(b.method)).map((p) => [p.method, p.amountPaise, p.reference])
+        payments: [...payments].sort((a, b) => a.method.localeCompare(b.method)).map((p) => [p.method, p.amountPaise, p.reference]),
+        customer: customerId // left out when there is none, so earlier fingerprints still match
       })
     )
     .digest("hex");
@@ -57,14 +59,6 @@ export const mongoTransactions = (connection) => async (fn) => {
     await session.endSession();
   }
 };
-
-async function ensureCounter(Counter, shopId) {
-  try {
-    await Counter.updateOne({ shopId }, { $setOnInsert: { seq: 0 } }, { upsert: true });
-  } catch (err) {
-    if (err.code !== 11000) throw err; // another checkout created it first
-  }
-}
 
 /** Per product: the total quantity asked for, and the first request line asking. Sorted by id. */
 function demandByProduct(items) {
@@ -99,9 +93,9 @@ const noStock = (items) =>
  * Throws CheckoutError for anything the shopkeeper can fix; nothing is written in that case.
  */
 export async function finalizeSale({ models, runTransaction, auth, sale: request }) {
-  const { Transaction, Product, StockMovement, Counter } = models;
+  const { Transaction, Product, StockMovement, Counter, Customer, LedgerEntry } = models;
   const { shopId, user, shop } = auth;
-  const { idempotencyKey, transcript, lines, discount, payments } = request;
+  const { idempotencyKey, transcript, lines, discount, payments, customerId } = request;
   const sales = scopeToShop(Transaction, shopId);
   const hash = checkoutHash(request);
 
@@ -149,6 +143,14 @@ export async function finalizeSale({ models, runTransaction, auth, sale: request
         });
       }
 
+      let customer = null;
+      if (customerId) {
+        customer = await Customer.findOne({ _id: customerId, shopId }, null, options);
+        // Another shop's customer looks the same as one that does not exist.
+        if (!customer || customer.status !== "active") throw new CheckoutError(400, "INVALID_CUSTOMER", "This customer is not available. Choose another.");
+      }
+      const creditPaise = payments.find((p) => p.method === "credit")?.amountPaise ?? 0;
+
       const saleId = new mongoose.Types.ObjectId();
       const counter = await Counter.findOneAndUpdate({ shopId }, { $inc: { seq: 1 } }, { session, returnDocument: "after" });
       const saleNumber = saleNumberLabel(counter.seq);
@@ -177,6 +179,19 @@ export async function finalizeSale({ models, runTransaction, auth, sale: request
       }
       await StockMovement.insertMany(movements, options);
 
+      if (creditPaise) {
+        await postEntry({ Customer, LedgerEntry }, session, {
+          shopId,
+          customerId: customer._id,
+          type: "credit_sale",
+          effectPaise: creditPaise,
+          saleId,
+          saleNumber,
+          description: `Credit sale ${saleNumber}`,
+          recordedBy: { userId: user._id, name: user.name }
+        });
+      }
+
       const movementOf = new Map(movements.map((m) => [String(m.productId), m._id]));
       const saved = await sales.create(
         {
@@ -188,7 +203,9 @@ export async function finalizeSale({ models, runTransaction, auth, sale: request
           ...(discount && { discount: { type: discount.type, value: discount.valueHundredths / 100, amountPaise: off } }),
           totalPaise: payablePaise,
           total: fromPaise(payablePaise), // the amount payable; read by the dashboard and analytics
-          payments: payments.map((p) => ({ ...p, status: p.method === "upi" ? "marked_received" : "recorded" })),
+          payments: payments.map((p) => ({ ...p, status: p.method === "upi" ? "marked_received" : p.method === "credit" ? "on_credit" : "recorded" })),
+          ...(customer && { customer: { customerId: customer._id, code: customer.code, name: customer.name, phone: customer.phone ?? "" } }),
+          ...(creditPaise && { creditPaise }),
           shop: { name: shop?.name ?? "", phone: shop?.phone ?? "", address: shop?.address ?? {} },
           soldBy: { userId: user._id, name: user.name },
           transcript,

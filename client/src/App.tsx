@@ -23,6 +23,10 @@ const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage.tsx"));
 const ScanPage = lazy(() => import("./pages/ScanPage.tsx"));
 const TransactionsPage = lazy(() => import("./pages/TransactionsPage.tsx"));
 const TransactionDetailPage = lazy(() => import("./pages/TransactionDetailPage.tsx"));
+const CustomersPage = lazy(() => import("./pages/CustomersPage.tsx"));
+const CustomerDetailPage = lazy(() => import("./pages/CustomerDetailPage.tsx"));
+const StatementPage = lazy(() => import("./pages/StatementPage.tsx"));
+const PaymentSlipPage = lazy(() => import("./pages/PaymentSlipPage.tsx"));
 const ReceiptPage = lazy(() => import("./pages/ReceiptPage.tsx"));
 const CustomerDisplayPage = lazy(() => import("./pages/CustomerDisplayPage.tsx"));
 
@@ -46,6 +50,8 @@ export default function App() {
               <Route element={<RequireShop />}>
                 {/* Without the application frame: for printing and for the customer. */}
                 <Route path="receipts/:saleId" element={<Suspense fallback={null}><ReceiptPage /></Suspense>} />
+                <Route path="customers/:customerId/statement" element={<Suspense fallback={null}><StatementPage /></Suspense>} />
+                <Route path="customers/:customerId/payments/:entryId" element={<Suspense fallback={null}><PaymentSlipPage /></Suspense>} />
                 <Route path="display" element={<Suspense fallback={null}><CustomerDisplayPage /></Suspense>} />
                 <Route element={<AppShell />}>
                   <Route index element={<DashboardPage />} />
@@ -55,6 +61,8 @@ export default function App() {
                   <Route path="transactions" element={<TransactionsPage />} />
                   <Route path="transactions/:saleId" element={<TransactionDetailPage />} />
                   <Route path="recall" element={<TransactionsPage recall />} />
+                  <Route path="customers" element={<CustomersPage />} />
+                  <Route path="customers/:customerId" element={<CustomerDetailPage />} />
                   <Route path="settings" element={<SettingsPage />} />
                   <Route path="inventory" element={<InventoryPage />} />
                   <Route path="inventory/new" element={<ProductFormPage />} />

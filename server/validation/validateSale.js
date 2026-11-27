@@ -6,7 +6,8 @@ import { toMilli, toPaise, UNITS } from "../services/units.js";
 export const SAVEABLE_DECISIONS = ["accept", "confirmed"];
 export const MAX_ITEMS = 50;
 const MAX_TRANSCRIPT = 500;
-export const PAYMENT_METHODS = ["cash", "upi", "card"];
+export const MONEY_METHODS = ["cash", "upi", "card"]; // money actually handed over
+export const PAYMENT_METHODS = [...MONEY_METHODS, "credit"]; // "credit" goes on the customer's khata
 const MAX_REFERENCE = 40;
 
 /** { type, valueHundredths }, or null for no discount. Problems are added to `errors`. */
@@ -34,7 +35,7 @@ function readPayments(raw, errors) {
   raw.forEach((entry, i) => {
     const at = `payments[${i}]`;
     const { method, amount, reference = "", received } = entry && typeof entry === "object" ? entry : {};
-    if (!PAYMENT_METHODS.includes(method)) return errors.push(`${at}.method must be cash, upi or card.`);
+    if (!PAYMENT_METHODS.includes(method)) return errors.push(`${at}.method must be cash, upi, card or credit.`);
     if (payments.some((p) => p.method === method)) return errors.push(`${at}: ${method} is listed twice.`);
     const amountPaise = toPaise(amount);
     if (!(amountPaise > 0)) return errors.push(`${at}.amount must be above 0 with 2 decimals at most.`);
@@ -105,7 +106,13 @@ export function validateSale(body) {
 
   const discount = readDiscount(body.discount, errors);
   const payments = readPayments(body.payments, errors);
+  const { customerId } = body;
+  if (customerId !== undefined && customerId !== null && !(typeof customerId === "string" && mongoose.isValidObjectId(customerId))) {
+    errors.push("customerId is not valid.");
+  } else if (!customerId && payments.some((p) => p.method === "credit")) {
+    errors.push("Choose a customer to sell on credit.");
+  }
 
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, sale: { idempotencyKey, transcript: transcript.trim(), lines, discount, payments } };
+  return { ok: true, sale: { idempotencyKey, transcript: transcript.trim(), lines, discount, payments, ...(customerId && { customerId }) } };
 }

@@ -1,7 +1,7 @@
 // One sale: what was sold, how it was paid, what happened to stock, and what can still be done.
 import { ArrowLeft, Banknote, Printer, RotateCcw } from "lucide-react";
 import { useCallback, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { formatINR } from "../analytics/helpers.js";
 import { getSale, type SaleDetail } from "../api/sales.ts";
 import { METHOD_NAMES } from "../checkout/checkout.ts";
@@ -34,7 +34,8 @@ function Detail({ detail, reload }: { detail: SaleDetail; reload: () => void }) 
   const total = sale.totalPaise ?? Math.round(sale.total * 100);
   const refunded = sale.refundedPaise ?? 0;
   const reversed = sale.status === "reversed";
-  const due = reversed ? total - refunded : 0;
+  const credit = sale.creditPaise ?? 0;
+  const due = reversed ? total - credit - refunded : 0; // money paid at the sale, not yet recorded as refunded
 
   return (
     <>
@@ -68,6 +69,14 @@ function Detail({ detail, reload }: { detail: SaleDetail; reload: () => void }) 
         <span className="font-semibold text-muted">Status</span>
         <StatusBadge status={sale.status} />
         {!sale.status && <span className="text-muted">{detail.reversalBlocked}</span>}
+        {sale.customer && (
+          <span>
+            <span className="font-semibold text-muted">Customer</span>{" "}
+            <Link to={`/customers/${sale.customer.customerId}`} className="font-bold text-brand underline">
+              {sale.customer.name} ({sale.customer.code})
+            </Link>
+          </span>
+        )}
         {detail.reversible && !isOwner && <span className="text-muted">Only the owner can reverse a sale.</span>}
       </p>
 
@@ -75,7 +84,14 @@ function Detail({ detail, reload }: { detail: SaleDetail; reload: () => void }) 
         <section aria-label="Reversal" className="mb-4 rounded-2xl bg-danger-soft p-4 text-sm text-danger">
           <p className="font-extrabold">Reversed on {dateTime(sale.reversal.reversedAt, timeZone)}{sale.reversal.reversedBy ? ` by ${sale.reversal.reversedBy.name}` : ""}</p>
           <p>Reason: {sale.reversal.reason}</p>
-          <p className="mt-1 font-semibold">{due > 0 ? `${money(due)} has not been recorded as refunded.` : "The full amount is recorded as refunded."}</p>
+          {credit > 0 && (
+            <p className="mt-1">
+              {money(credit)} of khata credit was taken off {sale.customer?.name}'s account.
+            </p>
+          )}
+          <p className="mt-1 font-semibold">
+            {due > 0 ? `${money(due)} has not been recorded as refunded.` : total === credit ? "Nothing was paid at the sale, so there is nothing to refund on it." : "The money paid is recorded as refunded."}
+          </p>
         </section>
       )}
 
@@ -148,7 +164,7 @@ function Detail({ detail, reload }: { detail: SaleDetail; reload: () => void }) 
                 <dl className="space-y-2 text-sm">
                   {sale.payments.map((p) => (
                     <div key={p.method}>
-                      <Line label={`${METHOD_NAMES[p.method]} · ${p.status === "marked_received" ? "marked received" : "recorded"}`} value={money(p.amountPaise)} />
+                      <Line label={`${METHOD_NAMES[p.method]} · ${p.status === "marked_received" ? "marked received" : p.status === "on_credit" ? "on credit" : "recorded"}`} value={money(p.amountPaise)} />
                       {p.reference && <p className="text-xs text-faint">Ref: {p.reference}</p>}
                     </div>
                   ))}

@@ -4,6 +4,7 @@
 import mongoose from "mongoose";
 import { CheckoutError } from "./checkout.js";
 import { movementFor } from "./inventory.js";
+import { postEntry } from "./ledger.js";
 import { scopeToShop } from "./shopScope.js";
 import { convertQuantity, fromMilli, fromPaise, unitLabel } from "./units.js";
 
@@ -28,7 +29,7 @@ function returnQuantity(movement, product) {
 
 /** Full reversal: every quantity the sale deducted goes back, in one transaction. Returns { sale, repeated }. */
 export async function reverseSale({ models, runTransaction, auth, saleId, requestId, reason }) {
-  const { Transaction, Product, StockMovement } = models;
+  const { Transaction, Product, StockMovement, Customer, LedgerEntry } = models;
   const { shopId, user } = auth;
   const sales = scopeToShop(Transaction, shopId);
 
@@ -80,6 +81,23 @@ export async function reverseSale({ models, runTransaction, auth, saleId, reques
     }
     await StockMovement.insertMany(movements, options);
 
+    // Take the credit off the khata again with a new entry; earlier entries and repayments stay.
+    // If the customer has already paid some of it, the balance goes below zero: the shop owes them.
+    if (sale.creditPaise) {
+      const posted = await postEntry({ Customer, LedgerEntry }, session, {
+        shopId,
+        customerId: sale.customer.customerId,
+        type: "sale_reversal",
+        effectPaise: -sale.creditPaise,
+        saleId: sale._id,
+        saleNumber: sale.saleNumber,
+        reversalId,
+        description: `Reversal of ${sale.saleNumber}: ${reason}`,
+        recordedBy: { userId: user._id, name: user.name }
+      });
+      if (!posted) throw new CheckoutError(409, "NOT_REVERSIBLE", "The customer account of this sale is missing, so it cannot be reversed automatically.");
+    }
+
     const updated = await Transaction.findOneAndUpdate(
       { _id: sale._id, shopId, status: "completed" }, // only one reversal can ever match
       {
@@ -107,7 +125,7 @@ export async function recordRefund({ Transaction, auth, saleId, requestId, metho
       shopId,
       status: "reversed",
       "refunds.requestId": { $ne: requestId },
-      $expr: { $lte: [{ $add: [{ $ifNull: ["$refundedPaise", 0] }, amountPaise] }, "$totalPaise"] }
+      $expr: { $lte: [{ $add: [{ $ifNull: ["$refundedPaise", 0] }, amountPaise] }, { $subtract: ["$totalPaise", { $ifNull: ["$creditPaise", 0] }] }] }
     },
     {
       $inc: { refundedPaise: amountPaise },
@@ -125,6 +143,6 @@ export async function recordRefund({ Transaction, auth, saleId, requestId, metho
     throw new CheckoutError(409, "IDEMPOTENCY_KEY_REUSED", "A different refund was already recorded with this request.");
   }
   if (sale.status !== "reversed") throw new CheckoutError(409, "NOT_REVERSED", "Reverse the sale before recording a refund.");
-  const remaining = fromPaise(sale.totalPaise - (sale.refundedPaise ?? 0));
+  const remaining = fromPaise(sale.totalPaise - (sale.creditPaise ?? 0) - (sale.refundedPaise ?? 0));
   throw new CheckoutError(409, "REFUND_TOO_LARGE", `Only ₹${remaining} is left to refund on this sale.`, { remaining });
 }
