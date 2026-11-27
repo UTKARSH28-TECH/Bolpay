@@ -22,3 +22,6 @@ report/
 
 # Local database backups made by migration scripts
 backups/
+
+# Local Vercel settings
+.vercel/

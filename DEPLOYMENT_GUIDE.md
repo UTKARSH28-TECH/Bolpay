@@ -75,7 +75,18 @@ node scripts/backup.js restore ..\backups\<folder> bolpay_restored
 
 Then check it and point `MONGODB_URI` at it. This round trip was tested on a test database (documents and index names identical). It reads one collection after another, so back up when the shop is not billing. For larger or hosted databases use `mongodump` or the provider's snapshots. Backups contain personal data and password hashes: encrypt them, keep them off the web server, never commit them.
 
-## 7. Before going live
+## 7. Vercel (prepared, not yet confirmed on Vercel)
+
+`vercel.json` serves `client/dist` as static files and runs the Express app as one function (`api/index.mjs` → `server/serverless.js`). The handler was tested here with a test database; the Vercel build itself has not been run by us.
+
+1. **Database first.** Vercel cannot reach MongoDB on your computer. Create a MongoDB Atlas cluster (a replica set already), add a database user for this database only, and under Network Access allow `0.0.0.0/0` (Vercel has no fixed address, so the password is the protection: make it long and random).
+2. In Vercel, import the repository with **Framework Preset: Other** (not Services) and Root Directory `./`.
+3. Environment variables (Production): `MONGODB_URI` (the `mongodb+srv://` address ending in `/bolpay`). Optional: `APP_ORIGIN` (your own domain; otherwise the project's `vercel.app` production address is used), `BUSINESS_TIMEZONE`.
+4. Deploy, then open `/api/health`: it should say the database is connected. Register your account.
+
+Be aware: anyone who finds the address can create an account (their own shop; they cannot see yours). Sign-in rate limits are per function instance, so they are weaker here. Preview deployments refuse sign-in and writes. Your local data is not copied.
+
+## 8. Before going live
 
 - `npm test` (with `MONGODB_TEST_URI`), `npm run typecheck`, `npm run build`, `npm audit`.
 - Change nothing in the database by hand: ledgers and sales are meant to be append-only.

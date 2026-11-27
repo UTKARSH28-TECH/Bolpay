@@ -8,7 +8,7 @@ As of 27 November 2026.
 - Receipt, statement and report printing on a printer (print layout checked on screen only).
 - Real phones: installing the app, touch use, and the on-screen keyboard (only a 375 px wide emulation).
 - Any real UPI, card or bank payment.
-- A public deployment.
+- A public deployment (Vercel settings are prepared but unconfirmed).
 - Hand testing by a shopkeeper.
 
 ## Payments and money
