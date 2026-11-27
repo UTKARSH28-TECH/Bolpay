@@ -42,10 +42,13 @@ New code is TypeScript (`strict`). The NLP pipeline, speech hook and older helpe
 | `/recall` | Quick bill finding | Works |
 | `/customers`, `/customers/:id` | Customers, ledger, repayments | Works |
 | `/customers/:id/statement`, `.../payments/:entryId` | Printable statement and confirmation | Works (printing untested) |
+| `/suppliers`, `/suppliers/:id` | Suppliers, ledger, payments (owner) | Works |
+| `/purchases`, `/purchases/new`, `/purchases/:id` | Purchases and receiving (owner) | Works |
+| `/purchases/:id/print`, `/suppliers/:id/payments/:entryId` | Printable pages | Works (printing untested) |
 | `/inventory`, `/inventory/new`, `/inventory/:id`, `/inventory/:id/edit` | Products and stock | Works (add and edit: owner) |
 | `/login`, `/register` | Sign in, create account | Signed-out only |
 | `/onboarding` | Shop setup | Signed in, no shop yet |
-| `/suppliers`, `/expenses`, `/ask`, `/restock` | Information page | Not built |
+| `/expenses`, `/ask`, `/restock` | Information page | Not built |
 | anything else | Not found | |
 
 All pages except sign in and create account require a session; the application pages also require a shop (see [AUTH_ARCHITECTURE.md](AUTH_ARCHITECTURE.md)).

@@ -27,6 +27,13 @@ const CustomersPage = lazy(() => import("./pages/CustomersPage.tsx"));
 const CustomerDetailPage = lazy(() => import("./pages/CustomerDetailPage.tsx"));
 const StatementPage = lazy(() => import("./pages/StatementPage.tsx"));
 const PaymentSlipPage = lazy(() => import("./pages/PaymentSlipPage.tsx"));
+const SuppliersPage = lazy(() => import("./pages/SuppliersPage.tsx"));
+const SupplierDetailPage = lazy(() => import("./pages/SupplierDetailPage.tsx"));
+const PurchasesPage = lazy(() => import("./pages/PurchasesPage.tsx"));
+const NewPurchasePage = lazy(() => import("./pages/NewPurchasePage.tsx"));
+const PurchaseDetailPage = lazy(() => import("./pages/PurchaseDetailPage.tsx"));
+const PurchasePrintPage = lazy(() => import("./pages/PurchaseSlipPages.tsx").then((m) => ({ default: m.PurchasePrintPage })));
+const SupplierPaymentPage = lazy(() => import("./pages/PurchaseSlipPages.tsx").then((m) => ({ default: m.SupplierPaymentPage })));
 const ReceiptPage = lazy(() => import("./pages/ReceiptPage.tsx"));
 const CustomerDisplayPage = lazy(() => import("./pages/CustomerDisplayPage.tsx"));
 
@@ -52,6 +59,8 @@ export default function App() {
                 <Route path="receipts/:saleId" element={<Suspense fallback={null}><ReceiptPage /></Suspense>} />
                 <Route path="customers/:customerId/statement" element={<Suspense fallback={null}><StatementPage /></Suspense>} />
                 <Route path="customers/:customerId/payments/:entryId" element={<Suspense fallback={null}><PaymentSlipPage /></Suspense>} />
+                <Route path="purchases/:purchaseId/print" element={<Suspense fallback={null}><PurchasePrintPage /></Suspense>} />
+                <Route path="suppliers/:supplierId/payments/:entryId" element={<Suspense fallback={null}><SupplierPaymentPage /></Suspense>} />
                 <Route path="display" element={<Suspense fallback={null}><CustomerDisplayPage /></Suspense>} />
                 <Route element={<AppShell />}>
                   <Route index element={<DashboardPage />} />
@@ -62,6 +71,11 @@ export default function App() {
                   <Route path="transactions/:saleId" element={<TransactionDetailPage />} />
                   <Route path="recall" element={<TransactionsPage recall />} />
                   <Route path="customers" element={<CustomersPage />} />
+                  <Route path="suppliers" element={<SuppliersPage />} />
+                  <Route path="suppliers/:supplierId" element={<SupplierDetailPage />} />
+                  <Route path="purchases" element={<PurchasesPage />} />
+                  <Route path="purchases/new" element={<NewPurchasePage />} />
+                  <Route path="purchases/:purchaseId" element={<PurchaseDetailPage />} />
                   <Route path="customers/:customerId" element={<CustomerDetailPage />} />
                   <Route path="settings" element={<SettingsPage />} />
                   <Route path="inventory" element={<InventoryPage />} />

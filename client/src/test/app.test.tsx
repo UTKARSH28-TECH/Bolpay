@@ -124,8 +124,8 @@ describe("navigation", () => {
   test("planned modules say they are not built", async () => {
     open("/");
     await screen.findByRole("heading", { name: "Dashboard" }); // after the session check
-    fireEvent.click(mainNav().getByRole("link", { name: /Suppliers/ }));
-    expect(await screen.findByText(/Not built yet · planned for Phase 9/)).toBeTruthy();
+    fireEvent.click(mainNav().getByRole("link", { name: /Expenses/ }));
+    expect(await screen.findByText(/Not built yet · planned for Phase 10/)).toBeTruthy();
   });
 
   test("unknown address shows a not-found page", async () => {

@@ -9,7 +9,13 @@ export function Dropdown({ label, trigger, children }: { label: string; trigger:
   const panelId = useId();
   const { pathname } = useLocation();
 
-  useEffect(() => setOpen(false), [pathname]);
+  // Close when the page changes. Done while rendering, not in an effect: an effect also runs when
+  // the menu first appears, and could run late enough to close a menu that had just been opened.
+  const [shownAt, setShownAt] = useState(pathname);
+  if (shownAt !== pathname) {
+    setShownAt(pathname);
+    setOpen(false);
+  }
 
   useEffect(() => {
     if (!open) return;

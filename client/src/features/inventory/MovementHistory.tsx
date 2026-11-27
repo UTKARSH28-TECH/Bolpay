@@ -19,7 +19,9 @@ const TYPE_LABELS: Record<Movement["type"], string> = {
   correction: "Correction",
   count: "Stock count",
   sale: "Sale",
-  sale_reversal: "Sale reversal"
+  sale_reversal: "Sale reversal",
+  purchase: "Purchase",
+  purchase_reversal: "Purchase reversal"
 };
 
 const LIMIT = 15;

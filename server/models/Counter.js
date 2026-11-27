@@ -7,7 +7,10 @@ const counterSchema = new mongoose.Schema(
     shopId: { type: mongoose.Schema.Types.ObjectId, ref: "Shop", required: true, unique: true },
     seq: { type: Number, required: true, default: 0 }, // sales
     customerSeq: { type: Number },
-    paymentSeq: { type: Number }
+    paymentSeq: { type: Number },
+    supplierSeq: { type: Number },
+    purchaseSeq: { type: Number },
+    supplierPaymentSeq: { type: Number }
   },
   { versionKey: false }
 );

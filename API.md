@@ -30,6 +30,11 @@ All paths are under `/api`. JSON in and out. Responses include `success`; failur
 | `GET /customers/:id/statement?from&to` | session, shop | Statement |
 | `POST /customers/:id/repayments` | session, shop | Record money received |
 | `POST /customers/:id/balance-refunds` | owner | Record money handed back |
+| `GET`, `POST /suppliers`; `GET`, `PUT /suppliers/:id` | owner | List, add, details, edit |
+| `GET /suppliers/:id/ledger`, `.../ledger/:entryId` | owner | Supplier ledger |
+| `POST /suppliers/:id/payments`, `.../refunds-received` | owner | Record money paid or received back |
+| `GET`, `POST /purchases`; `GET /purchases/:id` | owner | Search, receive, details |
+| `POST /purchases/:id/reversal` | owner | Reverse a purchase |
 | `GET /products`, `GET /products/:id` | session, shop | List, search, details |
 | `POST /products`, `PUT /products/:id` | owner | Create, edit |
 | `DELETE /products/:id`, `POST /products/:id/restore` | owner | Soft delete, restore |
@@ -65,6 +70,10 @@ No endpoint takes a shop or user id.
 ```
 
 Only `name` (2–80) and `category` are required. Categories: `kirana`, `snacks_tea`, `bakery`, `pharmacy`, `stationery`, `electronics`, `clothing`, `other`. Language `en` or `hi`; currency `INR`.
+
+## Suppliers and purchases
+
+Purchase body: `{ requestId, supplierId, purchaseDate: "YYYY-MM-DD", invoiceNumber?, notes?, items: [{ productId, quantity, unit, unitCost }], discount?, payments?: [{ method: cash|upi|bank, amount, reference? }] }`. Totals are calculated by the server. 201, or 200 `repeated`; 400 `INVALID_SUPPLIER`, `INVALID_ITEMS`, `INVALID_TOTAL`, `INVALID_DISCOUNT`; 409 `PAYMENT_EXCEEDS_TOTAL`, `DUPLICATE_INVOICE`, `IDEMPOTENCY_KEY_REUSED`. `GET /purchases`: `q`, `supplier`, `from`, `to`, `status` (`received`, `reversed`), `page`. Money body: `{ requestId, method, amount, reference? }`; 409 `EXCEEDS_PAYABLE`, `EXCEEDS_CREDIT`. Reversal: `{ requestId, reason }`; 409 `NOT_REVERSIBLE`, `ALREADY_REVERSED`.
 
 ## Customers and khata
 

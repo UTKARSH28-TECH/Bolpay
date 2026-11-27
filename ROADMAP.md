@@ -16,8 +16,9 @@ Each phase starts only after approval, and ends with passing tests, updated docs
 | 6 | Checkout and stock integrity | Done (26 Nov 2026); no real payment or printer tested |
 | 7 | Transactions and BolPay Recall | Done (27 Nov 2026); partial returns deferred; not tested by hand |
 | 8 | Customers and Khata | Done (27 Nov 2026); not tested by hand |
-| 9 | Suppliers and purchasing | Not started |
-| Later | Expenses, analytics and restock, AI assistant, reports/offline/deployment | Not started; to be re-numbered |
+| 9 | Suppliers and purchasing | Done (27 Nov 2026); not tested by hand |
+| 10 | Expenses | Not started |
+| Later | Analytics and restock, AI assistant, reports/offline/deployment | Not started; to be re-numbered |
 
 ## Decisions to make early
 

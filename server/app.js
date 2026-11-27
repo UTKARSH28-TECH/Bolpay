@@ -13,6 +13,10 @@ import { Counter } from "./models/Counter.js";
 import { Customer } from "./models/Customer.js";
 import { LedgerEntry } from "./models/LedgerEntry.js";
 import { createCustomersRouter } from "./routes/customers.js";
+import { Purchase } from "./models/Purchase.js";
+import { Supplier } from "./models/Supplier.js";
+import { SupplierEntry } from "./models/SupplierEntry.js";
+import { createPurchasingRouters } from "./routes/purchasing.js";
 import { StockMovement } from "./models/StockMovement.js";
 
 /**
@@ -56,6 +60,21 @@ export function createApp({ Transaction, Product, isDbConnected, timeZone = DEFA
   }));
   if (models) {
     app.use("/api/customers", requireUser, requireShop, createCustomersRouter({ Customer, LedgerEntry, Counter, Transaction, timeZone, ...checkout }));
+  }
+  if (models?.Product && models.StockMovement) {
+    const { suppliers, purchases } = createPurchasingRouters({
+      Supplier,
+      SupplierEntry,
+      Purchase,
+      Product: models.Product,
+      StockMovement: models.StockMovement,
+      Counter,
+      Transaction,
+      timeZone,
+      ...checkout
+    });
+    app.use("/api/suppliers", requireUser, requireShop, suppliers);
+    app.use("/api/purchases", requireUser, requireShop, purchases);
   }
   app.use("/api/analytics", requireUser, requireShop, createAnalyticsRouter({ Transaction, isDbConnected, timeZone }));
 

@@ -39,6 +39,9 @@ Append-only. `shopId`, `customerId`, `seq` (unique per customer), `type`, `amoun
 
 `transactions` gained `customer` and `creditPaise`; `counters` gained `customerSeq` and `paymentSeq`. No existing record was changed.
 
+### suppliers, purchases, supplierentries (Phase 9)
+`suppliers`: `code`, `name`, `phone` (unique per shop when present), `email`, `address`, `gstin`, `notes`, `status`, `balancePaise`, `ledgerSeq`. `purchases`: `number`, supplier as it was, `invoiceNumber`, `purchaseDate`, `items`, `subtotalPaise`, `discount`, `totalPaise`, `payments`, `paidPaise`, `payablePaise`, `status`, `reversal`, `createdBy`, request id and fingerprint. `supplierentries`: append-only, like `ledgerentries`. `stockmovements` gained types `purchase`, `purchase_reversal` and `purchaseId`; `counters` gained `supplierSeq`, `purchaseSeq`, `supplierPaymentSeq`. No existing record was changed.
+
 ### counters
 One document per shop: `shopId` (unique), `seq`, the last sale number used.
 

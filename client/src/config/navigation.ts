@@ -6,6 +6,7 @@ import {
   Mic,
   ReceiptText,
   RotateCcw,
+  ShoppingBag,
   ScanLine,
   Settings,
   Sparkles,
@@ -48,15 +49,15 @@ export const NAV_ITEMS: NavItem[] = [
     path: "/suppliers",
     label: "Suppliers",
     group: "Management",
-    icon: Truck,
-    planned: { phase: 9, summary: "Who you buy from and what you owe.", features: ["Supplier profiles", "Purchase records", "Supplier dues"] }
+    icon: Truck
   },
+  { path: "/purchases", label: "Purchases", group: "Management", icon: ShoppingBag },
   {
     path: "/expenses",
     label: "Expenses",
     group: "Management",
     icon: History,
-    planned: { phase: 9, summary: "Track what the shop spends.", features: ["Expense categories", "Daily and monthly totals", "Expense history"] }
+    planned: { phase: 10, summary: "Track what the shop spends.", features: ["Expense categories", "Daily and monthly totals", "Expense history"] }
   },
   { path: "/analytics", label: "Analytics & Reports", group: "Intelligence", icon: BarChart3 },
   {
